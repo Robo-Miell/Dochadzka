@@ -32,7 +32,7 @@ function locationChanged(){
 }
 async function reload(){
   window.miellPresenceRefresh?.();
-  try{notify('');await loadSummary();if(me.role!=='admin')await loadAttendance()}catch(e){notify(e.message,true)}
+  try{notify('');if(me.role==='admin')await loadSummary();else await loadAttendance()}catch(e){notify(e.message,true)}
 }
 async function enter(){
   me=await api('/api/me');el('loginPanel').hidden=true;el('workspace').hidden=false;el('userName').textContent=me.name;
@@ -41,6 +41,13 @@ async function enter(){
   if(admin&&!['overview','attendance'].includes(new URLSearchParams(location.search).get('view'))){el('workspace').hidden=true;el('moduleChooser').hidden=false;el('chooserUser').textContent=me.name+' · ADMIN';return}
   if(new URLSearchParams(location.search).get('next')==='quality'){location.replace('/quality/');return}
   if(new URLSearchParams(location.search).get('view')==='attendance'&&admin){location.replace('/admin');return}
+  el('summarySection').hidden=!admin;
+  el('summaryLink').hidden=!admin;
+  el('employeeAttendance').hidden=admin;
+  if(admin)el('summarySection').before(el('periodForm'));
+  else el('attendancePeriod').append(el('periodForm'));
+  el('pageTitle').textContent=admin?'Prehľad':'Moja dochádzka';
+  el('subtitle').textContent=admin?'Odpracovaný čas a výsledky kontroly na jednom mieste.':'Zadanie pracovného času a prehľad mojej dochádzky.';
   if(!admin){
     el('employeeAttendance').hidden=false;
     [locations,shifts]=await Promise.all([api('/api/locations'),api('/api/shifts')]);
