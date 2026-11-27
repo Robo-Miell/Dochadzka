@@ -336,7 +336,10 @@ def run_due_quality_reports(host, now_local):
     from . import oktorun
     safety_notices=oktorun.send_due(host,_lock)
     errors.extend(safety_notices['errors'])
-    return {'sent': sent, 'skipped': skipped, 'errors': errors, 'milestones': notices}
+    from . import analytics_mail
+    analytical = analytics_mail.send_due(host, now_local.date(), _lock)
+    errors.extend(analytical['errors'])
+    return {'sent': sent, 'skipped': skipped, 'errors': errors, 'milestones': notices, 'analytics': analytical}
 
 
 def register(host):
@@ -381,6 +384,19 @@ def register(host):
             with legacy.db() as con:
                 rows=con.execute('SELECT * FROM oktorun_checks ORDER BY created_at DESC LIMIT 500').fetchall()
                 return {'checks':[dict(r) for r in rows]}
+        analytics_settings = re.fullmatch(r'jobs/(\d+)/analytics-settings', endpoint)
+        if analytics_settings and request.method == 'PUT':
+            if user.role != 'admin':raise HTTPException(403,'Len pre administrátora')
+            try:payload=await request.json()
+            except Exception:raise HTTPException(400,'Neplatný JSON')
+            if not isinstance(payload,dict):raise HTTPException(400,'Očakáva sa objekt')
+            recipients=host.normalize_reporting_recipients(payload.get('recipients',''))
+            with _lock, legacy.db() as con:
+                jid=int(analytics_settings[1])
+                if not legacy.get_job(con,jid,True):raise HTTPException(404,'Zákazka neexistuje')
+                con.execute('UPDATE jobs SET analytics_recipients=? WHERE id=?',(recipients,jid))
+                con.commit()
+            return {'ok':True,'recipients':recipients}
         analytics_match = re.fullmatch(r'jobs/(\d+)/analytics', endpoint)
         analytics_export = endpoint in {'export/pdf', 'export/xlsx'} and request.query_params.get('analytics') == '1'
         if request.method == 'GET' and (analytics_match or analytics_export):
@@ -415,6 +431,8 @@ def register(host):
                 content = await run_in_threadpool(analytics.export_pdf if pdf else analytics.export_xlsx, data)
                 ext = 'pdf' if pdf else 'xlsx'
                 return Response(content, media_type='application/pdf' if pdf else 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', headers={'Content-Disposition':f'attachment; filename="MIELL_Analytics_{jid}_{today}.{ext}"'})
+            if user.role == 'admin':
+                data['email_settings'] = {key:job.get('analytics_'+key) or '' for key in ['recipients','last_sent_at','last_error']}
             data['charts'] = await run_in_threadpool(analytics.svg_charts, data)
             return data
         if endpoint == 'record-history' and request.method == 'GET':

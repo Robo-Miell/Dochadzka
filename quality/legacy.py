@@ -143,6 +143,11 @@ def init_db():
     if 'norm_ct_seconds' not in jcols:
         con.execute('ALTER TABLE jobs ADD COLUMN norm_ct_seconds REAL')
     for col, ddl in [
+        ('analytics_recipients', "ALTER TABLE jobs ADD COLUMN analytics_recipients TEXT NOT NULL DEFAULT ''"),
+        ('analytics_last_day', "ALTER TABLE jobs ADD COLUMN analytics_last_day TEXT NOT NULL DEFAULT ''"),
+        ('analytics_last_hash', "ALTER TABLE jobs ADD COLUMN analytics_last_hash TEXT NOT NULL DEFAULT ''"),
+        ('analytics_last_sent_at', "ALTER TABLE jobs ADD COLUMN analytics_last_sent_at TEXT NOT NULL DEFAULT ''"),
+        ('analytics_last_error', "ALTER TABLE jobs ADD COLUMN analytics_last_error TEXT NOT NULL DEFAULT ''"),
         ('reporting_enabled', 'ALTER TABLE jobs ADD COLUMN reporting_enabled INTEGER NOT NULL DEFAULT 0'),
         ('reporting_recipients', "ALTER TABLE jobs ADD COLUMN reporting_recipients TEXT NOT NULL DEFAULT ''"),
         ('reporting_time', "ALTER TABLE jobs ADD COLUMN reporting_time TEXT NOT NULL DEFAULT '08:00'"),
