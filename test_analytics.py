@@ -47,11 +47,11 @@ def test_exports_and_sample():
     payload=analytics.export_pdf(d)
     reader=PdfReader(io.BytesIO(payload))
     text=''.join(p.extract_text() for p in reader.pages)
-    assert len(reader.pages)==3
+    assert len(reader.pages)==4
     assert 'Topoľčany' in text and 'Škrabanec' in text and 'Súčet 30 dní' in text
     xlsx=analytics.export_xlsx(d)
     with zipfile.ZipFile(io.BytesIO(xlsx)) as z:
-        assert len([n for n in z.namelist() if n.startswith('xl/charts/chart') and n.endswith('.xml')])==5
+        assert len([n for n in z.namelist() if n.startswith('xl/charts/chart') and n.endswith('.xml')])==7
         for name in z.namelist():
             if name.endswith('.xml'): ET.fromstring(z.read(name))
     for svg in analytics.svg_charts(d).values():ET.fromstring(svg)
@@ -62,3 +62,15 @@ def test_exports_and_sample():
     assert len(PdfReader(io.BytesIO(analytics.export_pdf(wide))).pages)>=6
     empty=analytics.build(JOB,[],date(2026,9,25),'Iba moje záznamy')
     assert analytics.export_pdf(empty).startswith(b'%PDF')
+
+
+def test_pie_empty_and_single_category():
+    for checked,nok in [(0,0),(100,0),(100,100),(100,3)]:
+        d=analytics.build(JOB,[record('2026-09-25',checked,nok)],date(2026,9,25),'Test')
+        for key in ['pie_total','pie_recent']:
+            svg=analytics.renderSVG.drawToString(analytics.chart(d,key))
+            ET.fromstring(svg)
+            assert ('Bez skontrolovaných kusov' in svg) == (checked==0)
+        with zipfile.ZipFile(io.BytesIO(analytics.export_xlsx(d))) as z:
+            pies=[z.read(n) for n in z.namelist() if n.startswith('xl/charts/chart') and n.endswith('.xml') and b'pieChart' in z.read(n)]
+            assert len(pies)==(2 if checked else 0)

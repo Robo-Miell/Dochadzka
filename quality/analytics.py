@@ -8,6 +8,7 @@ from xml.sax.saxutils import escape
 import xlsxwriter
 from reportlab.graphics.shapes import Drawing, Rect, Line, String, Circle
 from reportlab.graphics import renderSVG
+from reportlab.graphics.charts.piecharts import Pie
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle
@@ -102,6 +103,26 @@ def chart(data, kind, width=740, height=205):
     left, right, bottom, top = 55, width - 48, 64 if kind.startswith('pareto') else 36, height - 26
     def label(x, y, text, size=8, anchor='start', color=colors.HexColor('#526B5D')):
         d.add(String(x, y, str(text), fontName=f, fontSize=size, textAnchor=anchor, fillColor=color))
+    if kind.startswith('pie_'):
+        row = data['total'] if kind == 'pie_total' else data['recent']
+        total = row['ok'] + row['nok']
+        if not total:
+            label(width/2, height/2, 'Bez skontrolovaných kusov', 11, 'middle')
+            return d
+        pie = Pie()
+        pie.x, pie.y = 90, 15
+        pie.width = pie.height = min(height-30, 180)
+        pie.data = [row['ok'], row['nok']]
+        pie.labels = []
+        pie.slices[0].fillColor = GREEN
+        pie.slices[1].fillColor = RED
+        pie.slices.strokeColor = colors.white
+        d.add(pie)
+        for i, (name, key, color) in enumerate([('OK', 'ok', GREEN), ('NOK', 'nok', RED)]):
+            yy = height/2 + 20 - i*34
+            d.add(Rect(340, yy-3, 12, 12, fillColor=color, strokeColor=None))
+            label(365, yy, f"{name}: {row[key]:,} ks ({row[key]/total*100:.2f} %)", 12)
+        return d
     if kind.startswith('pareto'):
         values = pareto(data['total'] if kind == 'pareto_total' else data['recent'])
         series = [v[1] for v in values]
@@ -163,7 +184,7 @@ def chart(data, kind, width=740, height=205):
 
 
 def svg_charts(data):
-    return {key: renderSVG.drawToString(chart(data, key)) for key in ['pareto_total','pareto_recent','volume','rate','cumulative']}
+    return {key: renderSVG.drawToString(chart(data, key)) for key in ['pareto_total','pareto_recent','volume','rate','cumulative','pie_total','pie_recent']}
 
 
 def export_pdf(data):
@@ -196,6 +217,9 @@ def export_pdf(data):
     story.append(PageBreak());title('Vývoj výsledkov')
     for key,label in [('volume','Denný počet Checked - 30 dní'),('rate','Denný NOK rate - 30 dní'),('cumulative','Kumulovaný Checked - konce mesiacov, aktuálny mesiac k dátumu reportu')]:
         story.extend([p(label),chart(data,key,height=135)])
+    story.append(PageBreak());title('Podiel OK / NOK')
+    for key,label in [('pie_total','TOTAL - od začiatku'),('pie_recent','Posledných 30 dní')]:
+        story.extend([p(label),chart(data,key,height=205)])
     def footer(canvas,doc):
         canvas.drawImage(str(LOGO), 680, 528, width=110, height=39, preserveAspectRatio=True, mask='auto')
         canvas.setFont(f,8);canvas.drawString(25,15,'MIELL Quality | Bez archivovaných záznamov');canvas.drawRightString(815,15,str(doc.page))
@@ -231,6 +255,19 @@ def export_xlsx(data):
                 line=book.add_chart({'type':'line'});line.add_series({'name':'Kumulovaný podiel','categories':['Dáta grafov',1,col,len(vals),col],'values':['Dáta grafov',1,col+2,len(vals),col+2],'y2_axis':True,'line':{'color':'#376C98'}})
                 line.add_series({'name':'80 %','categories':['Dáta grafov',1,col,len(vals),col],'values':['Dáta grafov',1,col+3,len(vals),col+3],'y2_axis':True,'line':{'color':'#376C98','dash_type':'dash'}})
                 c.combine(line);c.set_y2_axis({'min':0,'max':1,'num_format':'0%'});c.set_title({'name':'Pareto '+('TOTAL' if n==0 else '30 dní')});charts.insert_chart(3+n*17,0,c)
+        for n,key in enumerate(['total','recent']):
+            row=data[key]; col=16+n*3
+            raw.write_row(0,col,['Výsledok','Počet'])
+            raw.write_row(1,col,['OK',row['ok']]);raw.write_row(2,col,['NOK',row['nok']])
+            title='Podiel OK / NOK - '+('TOTAL' if n==0 else '30 dní')
+            if row['ok']+row['nok']:
+                c=book.add_chart({'type':'pie'})
+                c.add_series({'categories':['Dáta grafov',1,col,2,col], 'values':['Dáta grafov',1,col+1,2,col+1],
+                              'points':[{'fill':{'color':'#39992D'}},{'fill':{'color':'#BA5237'}}],
+                              'data_labels':{'percentage':True,'category':True,'leader_lines':True,'position':'best_fit'}})
+                c.set_title({'name':title});charts.insert_chart(88+n*17,0,c)
+            else:
+                charts.write(88+n*17,0,title+' — Bez skontrolovaných kusov')
         raw.write_row(0,9,['Dátum','Checked','NOK %'])
         for i,r in enumerate(reversed(data['days']),1):raw.write_row(i,9,[r['date'],r['checked'],None if r['rate'] is None else r['rate']/100])
         for n,(label,col,typ) in enumerate([('Denný Checked',10,'column'),('Denný NOK %',11,'line')]):
