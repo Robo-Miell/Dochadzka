@@ -6,7 +6,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 import xlsxwriter
-from reportlab.graphics.shapes import Drawing, Rect, Line, String, Circle
+from reportlab.graphics.shapes import Drawing, Rect, Line, String, Circle, Group
 from reportlab.graphics import renderSVG
 from reportlab.graphics.charts.piecharts import Pie
 from reportlab.lib import colors
@@ -100,7 +100,7 @@ def chart(data, kind, width=740, height=205):
     """Shared vector charts for PDF and the application; native Excel charts below."""
     f = font()
     d = Drawing(width, height)
-    left, right, bottom, top = 55, width - 48, 64 if kind.startswith('pareto') else 36, height - 26
+    left, right, bottom, top = 55, width - 48, 64 if kind.startswith('pareto') else 52 if kind in ('volume','rate') else 36, height - 26
     def label(x, y, text, size=8, anchor='start', color=colors.HexColor('#526B5D')):
         d.add(String(x, y, str(text), fontName=f, fontSize=size, textAnchor=anchor, fillColor=color))
     if kind.startswith('pie_'):
@@ -164,7 +164,7 @@ def chart(data, kind, width=740, height=205):
         for i, v in enumerate(values):
             if i: d.add(Line(xs[i-1], py(values[i-1][2]), xs[i], py(v[2]), strokeColor=BLUE, strokeWidth=1.5))
             d.add(Circle(xs[i], py(v[2]), 2, fillColor=BLUE, strokeColor=None))
-    tick_ids = range(len(labels)) if kind.startswith('pareto') else sorted(set([0,len(labels)//3,2*len(labels)//3,len(labels)-1]))
+    tick_ids = range(len(labels)) if kind.startswith('pareto') or kind in ('volume','rate') else sorted(set([0,len(labels)//3,2*len(labels)//3,len(labels)-1]))
     for i in tick_ids:
         text = labels[i]
         if kind.startswith('pareto'):
@@ -179,6 +179,11 @@ def chart(data, kind, width=740, height=205):
             for n, line in enumerate(lines[:3]):
                 while pdfmetrics.stringWidth(line, f, 8)>step-5: line=line[:-2]+'…'
                 label(xs[i],bottom-13-n*10,line,anchor='middle')
+        elif kind in ('volume','rate'):
+            tick=Group()
+            tick.add(String(0,0,text,fontName=f,fontSize=7,textAnchor='end',fillColor=colors.HexColor('#526B5D')))
+            tick.translate(xs[i],bottom-8);tick.rotate(55)
+            d.add(tick)
         else: label(xs[i], bottom-15, text, anchor='middle')
     return d
 
@@ -215,8 +220,9 @@ def export_pdf(data):
     for key,label in [('pareto_total','TOTAL - od začiatku'),('pareto_recent','Posledných 30 dní')]:
         story.extend([p(label),chart(data,key,height=205)])
     story.append(PageBreak());title('Vývoj výsledkov')
+    period = ' – '.join(date.fromisoformat(data[k]).strftime('%d.%m.%Y') for k in ['start','as_of'])
     for key,label in [('volume','Denný počet Checked - 30 dní'),('rate','Denný NOK rate - 30 dní'),('cumulative','Kumulovaný Checked - konce mesiacov, aktuálny mesiac k dátumu reportu')]:
-        story.extend([p(label),chart(data,key,height=135)])
+        story.extend([p(label+(' | '+period if key in ('volume','rate') else '')),chart(data,key,height=135)])
     story.append(PageBreak());title('Podiel OK / NOK')
     for key,label in [('pie_total','TOTAL - od začiatku'),('pie_recent','Posledných 30 dní')]:
         story.extend([p(label),chart(data,key,height=205)])
@@ -272,6 +278,8 @@ def export_xlsx(data):
         for i,r in enumerate(reversed(data['days']),1):raw.write_row(i,9,[r['date'],r['checked'],None if r['rate'] is None else r['rate']/100])
         for n,(label,col,typ) in enumerate([('Denný Checked',10,'column'),('Denný NOK %',11,'line')]):
             c=book.add_chart({'type':typ});c.add_series({'name':label,'categories':['Dáta grafov',1,9,30,9],'values':['Dáta grafov',1,col,30,col]});c.set_title({'name':label});c.show_blanks_as('gap')
+            c.set_x_axis({'interval_unit':1,'num_font':{'rotation':-55,'size':8}})
+            c.set_title({'name':label+' | '+data['start']+' – '+data['as_of']})
             if col==11:c.set_y_axis({'num_format':'0.00%'})
             charts.insert_chart(37+n*17,0,c)
         raw.write_row(0,13,['Mesiac','Kumulovaný Checked'])
