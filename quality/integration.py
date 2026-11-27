@@ -337,7 +337,7 @@ def run_due_quality_reports(host, now_local):
     safety_notices=oktorun.send_due(host,_lock)
     errors.extend(safety_notices['errors'])
     from . import analytics_mail
-    analytical = analytics_mail.send_due(host, now_local.date(), _lock)
+    analytical = analytics_mail.send_due(host, now_local, _lock)
     errors.extend(analytical['errors'])
     return {'sent': sent, 'skipped': skipped, 'errors': errors, 'milestones': notices, 'analytics': analytical}
 
@@ -392,8 +392,8 @@ def register(host):
             if not job or not job['active']:raise HTTPException(404,'Aktívna zákazka neexistuje')
             if not job.get('analytics_recipients'):raise HTTPException(400,'Najprv zadaj a ulož e-mail príjemcu')
             from . import analytics_mail
-            today=datetime.now(ZoneInfo(host.REPORTING_TIMEZONE)).date()
-            result=await run_in_threadpool(analytics_mail.send_due,host,today,_lock,job_id=jid,force=True)
+            now_local=datetime.now(ZoneInfo(host.REPORTING_TIMEZONE))
+            result=await run_in_threadpool(analytics_mail.send_due,host,now_local,_lock,job_id=jid,force=True)
             if result['errors']:raise HTTPException(502,'Report sa nepodarilo odoslať. Skús znova; podrobnosti sú v stave odosielania.')
             if not result['sent']:raise HTTPException(409,'Nastavenie zákazky sa zmenilo. Obnov stránku a skontroluj príjemcov.')
             return {'ok':True,'date':result['sent'][0]['date']}
@@ -404,12 +404,15 @@ def register(host):
             except Exception:raise HTTPException(400,'Neplatný JSON')
             if not isinstance(payload,dict):raise HTTPException(400,'Očakáva sa objekt')
             recipients=host.normalize_reporting_recipients(payload.get('recipients',''))
+            from .analytics_mail import validate_time
+            try:report_time=validate_time(payload.get('time','08:00'))
+            except ValueError as exc:raise HTTPException(400,str(exc))
             with _lock, legacy.db() as con:
                 jid=int(analytics_settings[1])
                 if not legacy.get_job(con,jid,True):raise HTTPException(404,'Zákazka neexistuje')
-                con.execute('UPDATE jobs SET analytics_recipients=? WHERE id=?',(recipients,jid))
+                con.execute('UPDATE jobs SET analytics_recipients=?,analytics_time=? WHERE id=?',(recipients,report_time,jid))
                 con.commit()
-            return {'ok':True,'recipients':recipients}
+            return {'ok':True,'recipients':recipients,'time':report_time}
         analytics_match = re.fullmatch(r'jobs/(\d+)/analytics', endpoint)
         analytics_export = endpoint in {'export/pdf', 'export/xlsx'} and request.query_params.get('analytics') == '1'
         if request.method == 'GET' and (analytics_match or analytics_export):
@@ -445,7 +448,7 @@ def register(host):
                 ext = 'pdf' if pdf else 'xlsx'
                 return Response(content, media_type='application/pdf' if pdf else 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', headers={'Content-Disposition':f'attachment; filename="MIELL_Analytics_{jid}_{today}.{ext}"'})
             if user.role == 'admin':
-                data['email_settings'] = {key:job.get('analytics_'+key) or '' for key in ['recipients','last_sent_at','last_error']}
+                data['email_settings'] = {key:job.get('analytics_'+key) or '' for key in ['recipients','time','last_sent_at','last_error']}
             data['charts'] = await run_in_threadpool(analytics.svg_charts, data)
             return data
         if endpoint == 'record-history' and request.method == 'GET':

@@ -1,6 +1,7 @@
 """Previous-day changes trigger a full analytic PDF, independently of daily reports."""
 import hashlib
 import json
+import re
 from datetime import datetime, timedelta
 from . import analytics, legacy
 from .storage import database_url
@@ -12,7 +13,15 @@ def fingerprint(records):
                                      ensure_ascii=False).encode('utf-8')).hexdigest()
 
 
-def send_due(host, today, lock, *, job_id=None, force=False):
+def validate_time(value):
+    value = str(value or "").strip()
+    if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value):
+        raise ValueError("Čas odoslania musí byť vo formáte HH:MM")
+    return value
+
+
+def send_due(host, now_local, lock, *, job_id=None, force=False):
+    today = now_local.date()
     if force and job_id is None:
         raise ValueError("Manual delivery requires one job")
     day = (today - timedelta(days=1)).isoformat()
@@ -32,6 +41,10 @@ def send_due(host, today, lock, *, job_id=None, force=False):
                 job = legacy.get_job(con, jid, True)
                 if not job or not job['active'] or not job.get('analytics_recipients'):
                     continue
+                if not force:
+                    scheduled = validate_time(job.get('analytics_time') or '08:00')
+                    if now_local.strftime('%H:%M') < scheduled or job.get('analytics_auto_day') == today.isoformat():
+                        continue
                 recipients = host.normalize_reporting_recipients(job['analytics_recipients'])
                 rows = [dict(r) for r in con.execute('SELECT * FROM records WHERE job_id=? AND record_date=? ORDER BY id', (jid, day)).fetchall()]
                 current = fingerprint(rows)
@@ -62,6 +75,8 @@ def send_due(host, today, lock, *, job_id=None, force=False):
                     [(filename, payload, 'application', 'pdf')])
                 con.execute("UPDATE jobs SET analytics_last_day=?,analytics_last_hash=?,analytics_last_sent_at=?,analytics_last_error='' WHERE id=?",
                             (day,current,datetime.utcnow().isoformat(timespec='seconds'),jid))
+                if not force:
+                    con.execute('UPDATE jobs SET analytics_auto_day=? WHERE id=?',(today.isoformat(),jid))
                 con.commit()
                 sent.append({'job_id':jid,'date':day})
         except Exception as exc:
