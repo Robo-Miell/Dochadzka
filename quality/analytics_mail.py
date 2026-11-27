@@ -12,11 +12,15 @@ def fingerprint(records):
                                      ensure_ascii=False).encode('utf-8')).hexdigest()
 
 
-def send_due(host, today, lock):
+def send_due(host, today, lock, *, job_id=None, force=False):
+    if force and job_id is None:
+        raise ValueError("Manual delivery requires one job")
     day = (today - timedelta(days=1)).isoformat()
     sent, errors = [], []
     with lock, legacy.db() as con:
         ids = [r[0] for r in con.execute("SELECT id FROM jobs WHERE active=1 AND COALESCE(analytics_recipients,'')<>'' ORDER BY id").fetchall()]
+    if job_id is not None:
+        ids = [jid for jid in ids if jid == job_id]
     for jid in ids:
         try:
             with lock, legacy.db() as con:
@@ -32,9 +36,9 @@ def send_due(host, today, lock):
                 rows = [dict(r) for r in con.execute('SELECT * FROM records WHERE job_id=? AND record_date=? ORDER BY id', (jid, day)).fetchall()]
                 current = fingerprint(rows)
                 same_day = job.get('analytics_last_day') == day
-                if same_day and job.get('analytics_last_hash') == current:
+                if not force and same_day and job.get('analytics_last_hash') == current:
                     continue
-                if not same_day and not any(not r.get('archived') for r in rows):
+                if not force and not same_day and not any(not r.get('archived') for r in rows):
                     # Baseline lets later insertions/restorations trigger a report.
                     con.execute('UPDATE jobs SET analytics_last_day=?,analytics_last_hash=? WHERE id=?', (day, current, jid))
                     con.commit()
@@ -52,8 +56,8 @@ def send_due(host, today, lock):
                 host.microsoft_graph_send_email(
                     f"Analytický report – {job['order_number']} – {day}",
                     f"Aktualizovaný analytický report zákazky {job['order_number']} ku dňu {day}.\n"
-                    "Obsahuje TOTAL, posledných 30 dní, Pareto a grafy OK/NOK.\n"
-                    "Odoslané na základe nových alebo zmenených údajov za predchádzajúci deň.",
+                    "Obsahuje TOTAL, posledných 30 dní, Pareto a grafy OK/NOK.\n" +
+                    ("Odoslané na žiadosť administrátora." if force else "Odoslané na základe nových alebo zmenených údajov za predchádzajúci deň."),
                     [r.strip() for r in recipients.split(',') if r.strip()],
                     [(filename, payload, 'application', 'pdf')])
                 con.execute("UPDATE jobs SET analytics_last_day=?,analytics_last_hash=?,analytics_last_sent_at=?,analytics_last_error='' WHERE id=?",

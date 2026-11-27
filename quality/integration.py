@@ -384,6 +384,19 @@ def register(host):
             with legacy.db() as con:
                 rows=con.execute('SELECT * FROM oktorun_checks ORDER BY created_at DESC LIMIT 500').fetchall()
                 return {'checks':[dict(r) for r in rows]}
+        analytics_send = re.fullmatch(r'jobs/(\d+)/analytics/send-now', endpoint)
+        if analytics_send and request.method == 'POST':
+            if user.role != 'admin':raise HTTPException(403,'Len pre administrátora')
+            jid=int(analytics_send[1])
+            with legacy.db() as con:job=legacy.get_job(con,jid,True)
+            if not job or not job['active']:raise HTTPException(404,'Aktívna zákazka neexistuje')
+            if not job.get('analytics_recipients'):raise HTTPException(400,'Najprv zadaj a ulož e-mail príjemcu')
+            from . import analytics_mail
+            today=datetime.now(ZoneInfo(host.REPORTING_TIMEZONE)).date()
+            result=await run_in_threadpool(analytics_mail.send_due,host,today,_lock,job_id=jid,force=True)
+            if result['errors']:raise HTTPException(502,'Report sa nepodarilo odoslať. Skús znova; podrobnosti sú v stave odosielania.')
+            if not result['sent']:raise HTTPException(409,'Nastavenie zákazky sa zmenilo. Obnov stránku a skontroluj príjemcov.')
+            return {'ok':True,'date':result['sent'][0]['date']}
         analytics_settings = re.fullmatch(r'jobs/(\d+)/analytics-settings', endpoint)
         if analytics_settings and request.method == 'PUT':
             if user.role != 'admin':raise HTTPException(403,'Len pre administrátora')

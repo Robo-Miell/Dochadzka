@@ -28,6 +28,8 @@ def test_delivery_changes_retry_and_disable(tmp_path, monkeypatch):
     assert len(run()['sent'])==1
     assert not run()['sent']
     assert len(sent)==1 and sent[0][2]==['test@example.com']
+    assert mail.send_due(host,date(2026,11,28),threading.RLock(),job_id=1,force=True)['sent']
+    assert not run()['sent']
     with db() as con:con.execute('UPDATE records SET checked_items=110')
     def fail(*args):raise RuntimeError('Mail unavailable')
     host.microsoft_graph_send_email=fail
