@@ -349,13 +349,13 @@ def register(host):
 
     @app.get('/quality/')
     def quality_page():
-        return FileResponse(Path(legacy.STATIC_DIR) / 'index.html')
+        return FileResponse(Path(legacy.STATIC_DIR) / 'index.html', headers={'Cache-Control':'no-store, max-age=0'})
 
     @app.get('/quality/{asset}')
     def quality_asset(asset: str):
         if asset not in {'app.css', 'app.js', 'logo.png', 'shell.css', 'scanner.js', 'record-scroll.js', 'oktorun.js', 'job-documents.js'}:
             raise HTTPException(404)
-        return FileResponse(Path(legacy.STATIC_DIR) / asset)
+        return FileResponse(Path(legacy.STATIC_DIR) / asset, headers={'Cache-Control':'no-store, max-age=0'})
 
     @app.api_route('/quality/api/{endpoint:path}', methods=['GET', 'POST', 'PUT', 'DELETE'])
     async def quality_api(endpoint: str, request: Request, user=Depends(host.get_current_user), session=Depends(host.db)):

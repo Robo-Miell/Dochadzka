@@ -73,3 +73,5 @@ def test_routes_require_admin_and_assigned_job(tmp_path,monkeypatch):
     assert client.get(page).status_code==403
     assert client.get('/quality/api/jobs/99/documents').status_code==404
     assert client.get('/quality/job-documents.js').status_code==200
+    assert 'no-store' in client.get('/quality/').headers['cache-control']
+    assert 'no-store' in client.get('/quality/app.js').headers['cache-control']
