@@ -1,3 +1,4 @@
+import 'ui_language.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 
@@ -40,23 +41,24 @@ class _PresencePanelState extends State<PresencePanel> {
   }
   @override
   Widget build(BuildContext context){
+    Localizations.localeOf(context);
     final present=status?['present']==true;
     return Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Text(widget.admin?'Aktuálne v práci':'Moja prítomnosť',style:Theme.of(context).textTheme.titleLarge),
-      if(error!=null)Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
-      if(status==null)TextButton(onPressed:load,child:const Text('Načítať prítomnosť')),
+      Text(tr(widget.admin?'Aktuálne v práci':'Moja prítomnosť'),style:Theme.of(context).textTheme.titleLarge),
+      if(error!=null)Text(tr(error!),style:TextStyle(color:Theme.of(context).colorScheme.error)),
+      if(status==null)TextButton(onPressed:load,child:Text(tr('Načítať prítomnosť'))),
       if(widget.admin)...locations.map((l)=>Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text('${l['name']} · ${(l['people'] as List).length}',style:const TextStyle(fontWeight:FontWeight.bold)),
-        if((l['people'] as List).isEmpty)const Text('Nikto nie je prihlásený.'),
-        ...(l['people'] as List).map((p)=>Text('${p['name']} · od ${since(p['started_at'])}${p['overdue']==true?' · Viac než 12 hodín':''}')),
+        if((l['people'] as List).isEmpty)Text(tr('Nikto nie je prihlásený.')),
+        ...(l['people'] as List).map((p)=>Text(tr('${p['name']} · ${tr('Od')} ${since(p['started_at'])}${p['overdue']==true?' · ${tr('Viac než 12 hodín')}':''}'))),
       ]))),
       if(!widget.admin&&status!=null)...[
-        Text(present?'V práci: ${status!['location_name']} · od ${since(status!['started_at'])}':'Momentálne nie si označený ako prítomný.'),
-        if(!present)DropdownButtonFormField<int>(initialValue:locationId,isExpanded:true,decoration:const InputDecoration(labelText:'Prevádzka'),items:locations.map((l)=>DropdownMenuItem<int>(value:l['id'] as int,child:Text(l['name'].toString()))).toList(),onChanged:busy?null:(v)=>setState(()=>locationId=v)),
+        Text(tr(present?'V práci: ${status!['location_name']} · od ${since(status!['started_at'])}':'Momentálne nie si označený ako prítomný.')),
+        if(!present)DropdownButtonFormField<int>(initialValue:locationId,isExpanded:true,decoration:InputDecoration(labelText:tr('Prevádzka')),items:locations.map((l)=>DropdownMenuItem<int>(value:l['id'] as int,child:Text(l['name'].toString()))).toList(),onChanged:busy?null:(v)=>setState(()=>locationId=v)),
         const SizedBox(height:8),
-        FilledButton(onPressed:busy||(!present&&locationId==null)?null:change,child:Text(busy?'Ukladám…':present?'Odchod z práce':'Príchod do práce')),
-        const Text('Výkaz dochádzky vyplň ako doteraz.'),
-        if(status!['email_configured']!=true)const Text('Pre pripomienku po 12 hodinách požiadaj admina o doplnenie e-mailu.'),
+        FilledButton(onPressed:busy||(!present&&locationId==null)?null:change,child:Text(tr(busy?'Ukladám…':present?'Odchod z práce':'Príchod do práce'))),
+        Text(tr('Výkaz dochádzky vyplň ako doteraz.')),
+        if(status!['email_configured']!=true)Text(tr('Pre pripomienku po 12 hodinách požiadaj admina o doplnenie e-mailu.')),
       ],
     ])));
   }

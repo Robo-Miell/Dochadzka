@@ -1,7 +1,9 @@
+import 'ui_language.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -40,7 +42,7 @@ String displayIsoDate(String value) {
   return d == null ? value : displayDate(d);
 }
 
-String monthTitle(DateTime d) => '${skMonths[d.month - 1]} ${d.year}';
+String monthTitle(DateTime d) => '${tr(skMonths[d.month - 1])} ${d.year}';
 DateTime monthStart(DateTime d) => DateTime(d.year, d.month, 1);
 DateTime monthEnd(DateTime d) => DateTime(d.year, d.month + 1, 0);
 
@@ -57,15 +59,22 @@ TimeOfDay parseTime(String? value, TimeOfDay fallback) {
 String formatTime(TimeOfDay t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
-void main() => runApp(const AttendanceApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await loadUiLanguage();
+  runApp(const AttendanceApp());
+}
 
 class AttendanceApp extends StatelessWidget {
   const AttendanceApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'MIELL Dochádzka',
+    return ValueListenableBuilder<String>(valueListenable: uiLanguage, builder: (context, language, _) => MaterialApp(
+      locale: Locale(language),
+      supportedLocales: const [Locale("sk"), Locale("en"), Locale("hu")],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      title: tr('MIELL Dochádzka'),
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -75,7 +84,7 @@ class AttendanceApp extends StatelessWidget {
         ),
       ),
       home: const RootPage(),
-    );
+    ));
   }
 }
 
@@ -133,16 +142,16 @@ Future<bool> confirmDialog(
   return await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(title),
-          content: Text(text),
+          title: Text(tr(title)),
+          content: Text(tr(text)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Zrušiť'),
+              child: Text(tr('Zrušiť')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: Text(confirmText),
+              child: Text(tr(confirmText)),
             ),
           ],
         ),
@@ -152,7 +161,7 @@ Future<bool> confirmDialog(
 
 void showError(BuildContext context, Object error) {
   ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(cleanError(error))),
+    SnackBar(content: Text(tr(cleanError(error)))),
   );
 }
 
@@ -200,6 +209,7 @@ class _RootPageState extends State<RootPage> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     if (loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -221,19 +231,22 @@ class ModuleHome extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    Localizations.localeOf(context);
+    return Scaffold(
     appBar: AppBar(title: const BrandAppTitle('MIELL'), actions: [
-      IconButton(onPressed: onLogout, tooltip: 'Odhlásiť', icon: const Icon(Icons.logout)),
+      const LanguagePicker(),
+      IconButton(onPressed: onLogout, tooltip: tr('Odhlásiť'), icon: const Icon(Icons.logout)),
     ]),
     body: ListView(padding: const EdgeInsets.all(24), children: [
       Text(user['name']?.toString() ?? '', style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 24),
-      const Text('Vyber modul'),
+      Text(tr('Vyber modul')),
       const SizedBox(height: 12),
       Card(child: ListTile(
         contentPadding: const EdgeInsets.all(20),
-        leading: const Icon(Icons.access_time), title: const Text('Dochádzka'),
-        subtitle: const Text('Príchody, odchody a odpracované hodiny'),
+        leading: const Icon(Icons.access_time), title: Text(tr('Dochádzka')),
+        subtitle: Text(tr('Príchody, odchody a odpracované hodiny')),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => open(context, user['role'] == 'admin'
           ? AdminHome(user: user, onLogout: () async { Navigator.pop(context, true); })
@@ -241,8 +254,8 @@ class ModuleHome extends StatelessWidget {
       )),
       Card(child: ListTile(
         contentPadding: const EdgeInsets.all(20),
-        leading: const Icon(Icons.fact_check_outlined), title: const Text('Kvalita'),
-        subtitle: const Text('Zákazky a zadávanie záznamov kvality'),
+        leading: const Icon(Icons.fact_check_outlined), title: Text(tr('Kvalita')),
+        subtitle: Text(tr('Zákazky a zadávanie záznamov kvality')),
         trailing: const Icon(Icons.chevron_right),
         onTap: () {
           if (kIsWeb) {
@@ -254,6 +267,7 @@ class ModuleHome extends StatelessWidget {
       )),
     ]),
   );
+  }
 }
 
 class LoginPage extends StatefulWidget {
@@ -303,6 +317,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -312,6 +327,7 @@ class _LoginPageState extends State<LoginPage> {
               padding: const EdgeInsets.all(24),
               shrinkWrap: true,
               children: [
+                const Align(alignment: Alignment.centerRight, child: LanguagePicker()),
                 Image.asset(
                   'assets/miell_quality.png',
                   height: 125,
@@ -319,32 +335,32 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'Dochádzka',
+                  tr('Dochádzka'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Prihlás sa svojím firemným účtom.',
+                Text(
+                  tr('Prihlás sa svojím firemným účtom.'),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),
                 TextField(
                   controller: login,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'Login'),
+                  decoration: InputDecoration(labelText: tr('Login')),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: password,
                   obscureText: true,
                   onSubmitted: (_) => submit(),
-                  decoration: const InputDecoration(labelText: 'Heslo'),
+                  decoration: InputDecoration(labelText: tr('Heslo')),
                 ),
                 if (error != null) ...[
                   const SizedBox(height: 12),
                   Text(
-                    error!,
+                    tr(error!),
                     style: TextStyle(color: Theme.of(context).colorScheme.error),
                   ),
                 ],
@@ -357,7 +373,7 @@ class _LoginPageState extends State<LoginPage> {
                           height: 22,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Prihlásiť'),
+                      : Text(tr('Prihlásiť')),
                 ),
               ],
             ),
@@ -374,6 +390,7 @@ class BrandAppTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -384,7 +401,7 @@ class BrandAppTitle extends StatelessWidget {
           fit: BoxFit.contain,
         ),
         const SizedBox(width: 10),
-        Flexible(child: Text(title)),
+        Flexible(child: Text(tr(title))),
       ],
     );
   }
@@ -408,13 +425,14 @@ class MonthSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Row(
           children: [
             IconButton(
-              tooltip: 'Predchádzajúci mesiac',
+              tooltip: tr('Predchádzajúci mesiac'),
               onPressed: onPrevious,
               icon: const Icon(Icons.chevron_left),
             ),
@@ -427,11 +445,11 @@ class MonthSelector extends StatelessWidget {
                   child: Column(
                     children: [
                       Text(
-                        monthTitle(month),
+                        tr(monthTitle(month)),
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      const Text(
-                        'Ťukni pre výber mesiaca',
+                      Text(
+                        tr('Ťukni pre výber mesiaca'),
                         style: TextStyle(fontSize: 11),
                       ),
                     ],
@@ -440,13 +458,13 @@ class MonthSelector extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Nasledujúci mesiac',
+              tooltip: tr('Nasledujúci mesiac'),
               onPressed: onNext,
               icon: const Icon(Icons.chevron_right),
             ),
             if (onCurrent != null)
               IconButton(
-                tooltip: 'Aktuálny mesiac',
+                tooltip: tr('Aktuálny mesiac'),
                 onPressed: onCurrent,
                 icon: const Icon(Icons.today),
               ),
@@ -561,7 +579,7 @@ class _EmployeeHomeState extends State<EmployeeHome> {
     final yes = await confirmDialog(
       context,
       title: 'Odstrániť záznam?',
-      text: '${displayIsoDate(item['work_date'].toString())} – ${item['type']}',
+      text: '${displayIsoDate(item['work_date'].toString())} – ${tr(item['type'].toString())}',
     );
     if (!yes) return;
     try {
@@ -584,13 +602,14 @@ class _EmployeeHomeState extends State<EmployeeHome> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     return Scaffold(
       appBar: AppBar(
         title: const BrandAppTitle('Moja dochádzka'),
         actions: [
-          IconButton(onPressed: refresh, tooltip: 'Obnoviť', icon: const Icon(Icons.refresh)),
-          IconButton(onPressed: openChangePassword, tooltip: 'Zmeniť heslo', icon: const Icon(Icons.password_outlined)),
-          IconButton(onPressed: widget.onLogout, tooltip: 'Odhlásiť', icon: const Icon(Icons.logout)),
+          IconButton(onPressed: refresh, tooltip: tr('Obnoviť'), icon: const Icon(Icons.refresh)),
+          IconButton(onPressed: openChangePassword, tooltip: tr('Zmeniť heslo'), icon: const Icon(Icons.password_outlined)),
+          IconButton(onPressed: widget.onLogout, tooltip: tr('Odhlásiť'), icon: const Icon(Icons.logout)),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -609,7 +628,7 @@ class _EmployeeHomeState extends State<EmployeeHome> {
                 if (saved == true) await refresh();
               },
         icon: const Icon(Icons.add),
-        label: const Text('Pridať'),
+        label: Text(tr('Pridať')),
       ),
       body: RefreshIndicator(
         onRefresh: refresh,
@@ -621,7 +640,7 @@ class _EmployeeHomeState extends State<EmployeeHome> {
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             Text(
-              'Osobné číslo: ${widget.user['personal_number']}',
+              tr('Osobné číslo: ${widget.user['personal_number']}'),
             ),
             const SizedBox(height: 12),
             PresencePanel(request:(path,method,body)=>api.request(path,method:method,body:body)),
@@ -647,7 +666,7 @@ class _EmployeeHomeState extends State<EmployeeHome> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.picture_as_pdf_outlined),
-                label: Text(exportingPdf ? 'Generujem PDF…' : 'PDF za ${monthTitle(selectedMonth)}'),
+                label: Text(tr(exportingPdf ? 'Generujem PDF…' : 'PDF za ${monthTitle(selectedMonth)}')),
               ),
             ),
             const SizedBox(height: 10),
@@ -671,14 +690,14 @@ class _EmployeeHomeState extends State<EmployeeHome> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  error!,
+                  tr(error!),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
             if (!loading && error == null && attendance.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(24),
-                child: Center(child: Text('V tomto mesiaci nie sú žiadne záznamy.')),
+                child: Center(child: Text(tr('V tomto mesiaci nie sú žiadne záznamy.'))),
               ),
             ...attendance.map(
               (item) => AttendanceCard(
@@ -749,12 +768,12 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
         context: context,
         barrierDismissible: false,
         builder: (context) => AlertDialog(
-          title: const Text('Heslo zmenené'),
-          content: const Text('Heslo bolo úspešne zmenené. Prihlás sa znova novým heslom.'),
+          title: Text(tr('Heslo zmenené')),
+          content: Text(tr('Heslo bolo úspešne zmenené. Prihlás sa znova novým heslom.')),
           actions: [
             FilledButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('OK'),
+              child: Text(tr('OK')),
             ),
           ],
         ),
@@ -769,26 +788,27 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     return Scaffold(
       appBar: AppBar(title: const BrandAppTitle('Zmeniť heslo')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('Pre zmenu hesla zadaj svoje aktuálne heslo a potom nové heslo.'),
+          Text(tr('Pre zmenu hesla zadaj svoje aktuálne heslo a potom nové heslo.')),
           const SizedBox(height: 18),
           TextField(
             controller: currentPassword,
             obscureText: true,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(labelText: 'Aktuálne heslo'),
+            decoration: InputDecoration(labelText: tr('Aktuálne heslo')),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: newPassword,
             obscureText: true,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Nové heslo',
+            decoration: InputDecoration(
+              labelText: tr('Nové heslo'),
               helperText: 'Minimálne 8 znakov',
             ),
           ),
@@ -797,11 +817,11 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             controller: confirmPassword,
             obscureText: true,
             onSubmitted: (_) => save(),
-            decoration: const InputDecoration(labelText: 'Zopakovať nové heslo'),
+            decoration: InputDecoration(labelText: tr('Zopakovať nové heslo')),
           ),
           if (error != null) ...[
             const SizedBox(height: 12),
-            Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(tr(error!), style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ],
           const SizedBox(height: 18),
           FilledButton.icon(
@@ -809,7 +829,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             icon: busy
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.password_outlined),
-            label: const Text('Zmeniť heslo'),
+            label: Text(tr('Zmeniť heslo')),
           ),
         ],
       ),
@@ -824,15 +844,16 @@ class _Metric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: Theme.of(context).textTheme.bodySmall),
+            Text(tr(title), style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 6),
-            Text(value, style: Theme.of(context).textTheme.headlineSmall),
+            Text(tr(value), style: Theme.of(context).textTheme.headlineSmall),
           ],
         ),
       ),
@@ -854,16 +875,17 @@ class AttendanceCard extends StatelessWidget {
   String statusText(String value) {
     switch (value) {
       case 'approved':
-        return 'Schválené';
+        return tr('Schválené');
       case 'rejected':
-        return 'Zamietnuté';
+        return tr('Zamietnuté');
       default:
-        return 'Čaká na schválenie';
+        return tr('Čaká na schválenie');
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     final from = item['time_from'];
     final to = item['time_to'];
     final time = from == null ? '' : '$from${to == null ? '' : ' – $to'}';
@@ -874,16 +896,16 @@ class AttendanceCard extends StatelessWidget {
     return Card(
       child: ListTile(
         onTap: onTap,
-        title: Text('${displayIsoDate(item['work_date'].toString())} • ${item['type']}'),
+        title: Text(tr('${displayIsoDate(item['work_date'].toString())} • ${tr(item['type'].toString())}')),
         subtitle: Text(
-          '${time.isEmpty ? '' : '$time • '}${hours.toStringAsFixed(2)} h${km > 0 ? ' • $km km' : ''}\n'
-          '${statusText(item['status']?.toString() ?? 'pending')}${note.isEmpty ? '' : ' • $note'}',
+          tr('${time.isEmpty ? '' : '$time • '}${hours.toStringAsFixed(2)} h${km > 0 ? ' • $km km' : ''}\n'
+          '${statusText(item['status']?.toString() ?? 'pending')}${note.isEmpty ? '' : ' • $note'}'),
         ),
         isThreeLine: true,
         trailing: onDelete == null
             ? (onTap == null ? null : const Icon(Icons.edit_outlined))
             : IconButton(
-                tooltip: 'Odstrániť čakajúci záznam',
+                tooltip: tr('Odstrániť čakajúci záznam'),
                 onPressed: onDelete,
                 icon: const Icon(Icons.delete_outline),
               ),
@@ -953,7 +975,7 @@ class _AddAttendancePageState extends State<AddAttendancePage> {
   }
 
   bool get kmEnabledForLocation {
-    final loc = widget.locations.cast<dynamic?>().firstWhere((x) => x?['id'] == locationId, orElse: () => null);
+    final loc = widget.locations.cast<dynamic>().firstWhere((x) => x?['id'] == locationId, orElse: () => null);
     return loc?['km_enabled'] == true;
   }
 
@@ -1005,7 +1027,7 @@ class _AddAttendancePageState extends State<AddAttendancePage> {
 
   void applyShift(int? id) {
     if (id == null) return;
-    final item = shifts.cast<dynamic?>().firstWhere(
+    final item = shifts.cast<dynamic>().firstWhere(
           (x) => x?['id'] == id,
           orElse: () => null,
         );
@@ -1058,6 +1080,7 @@ class _AddAttendancePageState extends State<AddAttendancePage> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     final showManualTime = type == 'Lekár' ||
         (type == 'Práca' && (customWorkTime || shifts.isEmpty));
     return Scaffold(
@@ -1067,8 +1090,8 @@ class _AddAttendancePageState extends State<AddAttendancePage> {
         children: [
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Dátum'),
-            subtitle: Text(displayDate(day)),
+            title: Text(tr('Dátum')),
+            subtitle: Text(tr(displayDate(day))),
             trailing: const Icon(Icons.calendar_month),
             onTap: () async {
               final picked = await showDatePicker(
@@ -1082,16 +1105,16 @@ class _AddAttendancePageState extends State<AddAttendancePage> {
           ),
           DropdownButtonFormField<String>(
             initialValue: type,
-            decoration: const InputDecoration(labelText: 'Typ'),
+            decoration: InputDecoration(labelText: tr('Typ')),
             items: types
-                .map((value) => DropdownMenuItem(value: value, child: Text(value)))
+                .map((value) => DropdownMenuItem(value: value, child: Text(tr(value))))
                 .toList(),
             onChanged: (value) => setState(() => type = value!),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<int>(
             initialValue: locationId,
-            decoration: const InputDecoration(labelText: 'Prevádzka'),
+            decoration: InputDecoration(labelText: tr('Prevádzka')),
             items: widget.locations
                 .map<DropdownMenuItem<int>>(
                   (item) => DropdownMenuItem<int>(
@@ -1112,11 +1135,11 @@ class _AddAttendancePageState extends State<AddAttendancePage> {
             else if (shifts.isNotEmpty) ...[
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Vlastný časový úsek'),
+                title: Text(tr('Vlastný časový úsek')),
                 subtitle: Text(
-                  customWorkTime
+                  tr(customWorkTime
                       ? 'Čas zadáš ručne.'
-                      : 'Používa sa prednastavená zmena.',
+                      : 'Používa sa prednastavená zmena.'),
                 ),
                 value: customWorkTime,
                 onChanged: (value) {
@@ -1134,7 +1157,7 @@ class _AddAttendancePageState extends State<AddAttendancePage> {
                 DropdownButtonFormField<int>(
                   key: ValueKey('shift-$selectedShiftId-${shifts.length}'),
                   initialValue: selectedShiftId,
-                  decoration: const InputDecoration(labelText: 'Pracovná zmena'),
+                  decoration: InputDecoration(labelText: tr('Pracovná zmena')),
                   items: shifts
                       .map<DropdownMenuItem<int>>(
                         (item) => DropdownMenuItem<int>(
@@ -1149,11 +1172,11 @@ class _AddAttendancePageState extends State<AddAttendancePage> {
                 ),
               ],
             ] else
-              const Card(
+              Card(
                 child: Padding(
                   padding: EdgeInsets.all(12),
                   child: Text(
-                    'Pre túto prevádzku nie sú prednastavené zmeny. Zadaj vlastný čas.',
+                    tr('Pre túto prevádzku nie sú prednastavené zmeny. Zadaj vlastný čas.'),
                   ),
                 ),
               ),
@@ -1169,7 +1192,7 @@ class _AddAttendancePageState extends State<AddAttendancePage> {
                       final picked = await showTimePicker(context: context, initialTime: from);
                       if (picked != null) setState(() => from = picked);
                     },
-                    label: Text('Od ${formatTime(from)}'),
+                    label: Text(tr('Od ${formatTime(from)}')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1180,7 +1203,7 @@ class _AddAttendancePageState extends State<AddAttendancePage> {
                       final picked = await showTimePicker(context: context, initialTime: to);
                       if (picked != null) setState(() => to = picked);
                     },
-                    label: Text('Do ${formatTime(to)}'),
+                    label: Text(tr('Do ${formatTime(to)}')),
                   ),
                 ),
               ],
@@ -1191,15 +1214,15 @@ class _AddAttendancePageState extends State<AddAttendancePage> {
             Card(
               child: ListTile(
                 leading: const Icon(Icons.schedule),
-                title: Text('Od ${formatTime(from)} do ${formatTime(to)}'),
-                subtitle: Text('Prestávka ${breakCtrl.text} min · ${deductBreak ? 'odpočíta sa z pracovného času' : 'neodpočíta sa z pracovného času'}'),
+                title: Text(tr('Od ${formatTime(from)} do ${formatTime(to)}')),
+                subtitle: Text(tr('Prestávka ${breakCtrl.text} min · ${tr(deductBreak ? 'odpočíta sa z pracovného času' : 'neodpočíta sa z pracovného času')}')),
               ),
             ),
           ],
           if (type == 'Práca') ...[
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Odpočítať prestávku'),
+              title: Text(tr('Odpočítať prestávku')),
               value: deductBreak,
               onChanged: (value) => setState(() => deductBreak = value ?? true),
             ),
@@ -1207,21 +1230,21 @@ class _AddAttendancePageState extends State<AddAttendancePage> {
             TextField(
               controller: breakCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Prestávka v minútach',
+              decoration: InputDecoration(
+                labelText: tr('Prestávka v minútach'),
                 helperText: 'Odpočet prestávky môžeš zapnúť alebo vypnúť.',
               ),
             ),
           ],
           if (type == 'Práca' && kmEnabledForLocation) ...[
             const SizedBox(height: 12),
-            TextField(controller: kmCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Kilometre (km)', suffixText: 'km')),
+            TextField(controller: kmCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('Kilometre (km)'), suffixText: 'km')),
           ],
           const SizedBox(height: 12),
           TextField(
             controller: noteCtrl,
             maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Poznámka'),
+            decoration: InputDecoration(labelText: tr('Poznámka')),
           ),
           const SizedBox(height: 14),
           CheckboxListTile(
@@ -1234,13 +1257,13 @@ class _AddAttendancePageState extends State<AddAttendancePage> {
                       billingConfirmed = value ?? false;
                       if (billingConfirmed) error = null;
                     }),
-            title: const Text(
-              'Potvrdzujem správnosť zadaných údajov a beriem na vedomie ich použitie ako podklad pre fakturáciu.',
+            title: Text(
+              tr('Potvrdzujem správnosť zadaných údajov a beriem na vedomie ich použitie ako podklad pre fakturáciu.'),
             ),
           ),
           if (error != null) ...[
             const SizedBox(height: 12),
-            Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(tr(error!), style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ],
           const SizedBox(height: 18),
           FilledButton(
@@ -1251,7 +1274,7 @@ class _AddAttendancePageState extends State<AddAttendancePage> {
                     height: 22,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Odoslať na schválenie'),
+                : Text(tr('Odoslať na schválenie')),
           ),
         ],
       ),
@@ -1347,7 +1370,7 @@ class _AdminHomeState extends State<AdminHome> {
   Future<void> openAttendance([Map<String, dynamic>? item]) async {
     if (users.isEmpty || locations.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Najprv vytvor zamestnanca a prevádzku.')),
+        SnackBar(content: Text(tr('Najprv vytvor zamestnanca a prevádzku.'))),
       );
       return;
     }
@@ -1422,12 +1445,13 @@ class _AdminHomeState extends State<AdminHome> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     const titles = ['Zamestnanci', 'Prevádzky', 'Dochádzka'];
     return Scaffold(
       appBar: AppBar(
-        title: BrandAppTitle('Admin – ${titles[index]}'),
+        title: BrandAppTitle('Admin – ${tr(titles[index])}'),
         actions: [
-          IconButton(tooltip:'Aktuálne v práci',icon:const Icon(Icons.badge_outlined),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const Text('Aktuálne v práci')),body:SingleChildScrollView(child:PresencePanel(admin:true,request:(path,method,body)=>api.request(path,method:method,body:body))))))),
+          IconButton(tooltip:tr('Aktuálne v práci'),icon:const Icon(Icons.badge_outlined),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(tr('Aktuálne v práci'))),body:SingleChildScrollView(child:PresencePanel(admin:true,request:(path,method,body)=>api.request(path,method:method,body:body))))))),
           IconButton(onPressed: refresh, icon: const Icon(Icons.refresh)),
           IconButton(onPressed: widget.onLogout, icon: const Icon(Icons.logout)),
         ],
@@ -1439,19 +1463,19 @@ class _AdminHomeState extends State<AdminHome> {
           if (index == 2) openAttendance();
         },
         icon: const Icon(Icons.add),
-        label: Text(index == 0
+        label: Text(tr(index == 0
             ? 'Zamestnanec'
             : index == 1
                 ? 'Prevádzka'
-                : 'Záznam'),
+                : 'Záznam')),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
         onDestinationSelected: (value) => setState(() => index = value),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.people_outline), label: 'Zamestnanci'),
-          NavigationDestination(icon: Icon(Icons.factory_outlined), label: 'Prevádzky'),
-          NavigationDestination(icon: Icon(Icons.schedule_outlined), label: 'Dochádzka'),
+        destinations: [
+          NavigationDestination(icon: Icon(Icons.people_outline), label: tr('Zamestnanci')),
+          NavigationDestination(icon: Icon(Icons.factory_outlined), label: tr('Prevádzky')),
+          NavigationDestination(icon: Icon(Icons.schedule_outlined), label: tr('Dochádzka')),
         ],
       ),
       body: loading
@@ -1463,9 +1487,9 @@ class _AdminHomeState extends State<AdminHome> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(error!),
+                        Text(tr(error!)),
                         const SizedBox(height: 12),
-                        FilledButton(onPressed: refresh, child: const Text('Skúsiť znova')),
+                        FilledButton(onPressed: refresh, child: Text(tr('Skúsiť znova'))),
                       ],
                     ),
                   ),
@@ -1483,7 +1507,7 @@ class _AdminHomeState extends State<AdminHome> {
 
   Widget _adminEmployees() {
     if (users.isEmpty) {
-      return const Center(child: Text('Zatiaľ nie sú vytvorení zamestnanci.'));
+      return Center(child: Text(tr('Zatiaľ nie sú vytvorení zamestnanci.')));
     }
     return RefreshIndicator(
       onRefresh: refresh,
@@ -1499,7 +1523,7 @@ class _AdminHomeState extends State<AdminHome> {
               leading: CircleAvatar(child: Text((item['name']?.toString() ?? '?').substring(0, 1))),
               title: Text(item['name']?.toString() ?? ''),
               subtitle: Text(
-                '${item['personal_number']} • ${item['login']}\n${(item['location_names'] is List && (item['location_names'] as List).isNotEmpty) ? (item['location_names'] as List).join(', ') : (item['location_name'] ?? '')} • ${active ? 'Aktívny' : 'Neaktívny'}',
+                '${item['personal_number']} • ${item['login']}\n${(item['location_names'] is List && (item['location_names'] as List).isNotEmpty) ? (item['location_names'] as List).join(', ') : (item['location_name'] ?? '')} • ${tr(active ? 'Aktívny' : 'Neaktívny')}',
               ),
               isThreeLine: true,
               trailing: PopupMenuButton<String>(
@@ -1509,12 +1533,12 @@ class _AdminHomeState extends State<AdminHome> {
                   if (value == 'delete') deleteUser(item);
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'edit', child: Text('Upraviť / heslo')),
+                  PopupMenuItem(value: 'edit', child: Text(tr('Upraviť / heslo'))),
                   PopupMenuItem(
                     value: 'toggle',
-                    child: Text(active ? 'Deaktivovať' : 'Aktivovať'),
+                    child: Text(tr(active ? 'Deaktivovať' : 'Aktivovať')),
                   ),
-                  const PopupMenuItem(value: 'delete', child: Text('Odstrániť')),
+                  PopupMenuItem(value: 'delete', child: Text(tr('Odstrániť'))),
                 ],
               ),
             ),
@@ -1526,7 +1550,7 @@ class _AdminHomeState extends State<AdminHome> {
 
   Widget _adminLocations() {
     if (locations.isEmpty) {
-      return const Center(child: Text('Zatiaľ nie sú vytvorené prevádzky.'));
+      return Center(child: Text(tr('Zatiaľ nie sú vytvorené prevádzky.')));
     }
     return RefreshIndicator(
       onRefresh: refresh,
@@ -1550,9 +1574,9 @@ class _AdminHomeState extends State<AdminHome> {
                   if (value == 'edit') openLocation(item);
                   if (value == 'delete') deleteLocation(item);
                 },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Upraviť')),
-                  PopupMenuItem(value: 'delete', child: Text('Odstrániť')),
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'edit', child: Text(tr('Upraviť'))),
+                  PopupMenuItem(value: 'delete', child: Text(tr('Odstrániť'))),
                 ],
               ),
             ),
@@ -1580,7 +1604,7 @@ class _AdminHomeState extends State<AdminHome> {
         ),
         Expanded(
           child: attendance.isEmpty
-              ? const Center(child: Text('V tomto mesiaci nie sú záznamy.'))
+              ? Center(child: Text(tr('V tomto mesiaci nie sú záznamy.')))
               : RefreshIndicator(
                   onRefresh: refresh,
                   child: ListView.builder(
@@ -1592,11 +1616,11 @@ class _AdminHomeState extends State<AdminHome> {
                         child: ListTile(
                           onTap: () => openAttendance(item),
                           title: Text(
-                            '${displayIsoDate(item['work_date'].toString())} • ${item['user_name']}',
+                            tr('${displayIsoDate(item['work_date'].toString())} • ${item['user_name']}'),
                           ),
                           subtitle: Text(
-                            '${item['location_name']} • ${item['type']}\n'
-                            '${item['time_from'] ?? '—'}${item['time_to'] == null ? '' : ' – ${item['time_to']}'} • ${((item['hours'] as num?) ?? 0).toStringAsFixed(2)} h • ${item['status']}',
+                            tr('${item['location_name']} • ${tr(item['type'].toString())}\n'
+                            '${item['time_from'] ?? '—'}${item['time_to'] == null ? '' : ' – ${item['time_to']}'} • ${((item['hours'] as num?) ?? 0).toStringAsFixed(2)} h • ${tr(item['status'].toString())}'),
                           ),
                           isThreeLine: true,
                           trailing: PopupMenuButton<String>(
@@ -1604,9 +1628,9 @@ class _AdminHomeState extends State<AdminHome> {
                               if (value == 'edit') openAttendance(item);
                               if (value == 'delete') deleteAttendance(item);
                             },
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(value: 'edit', child: Text('Upraviť')),
-                              PopupMenuItem(value: 'delete', child: Text('Odstrániť')),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(value: 'edit', child: Text(tr('Upraviť'))),
+                              PopupMenuItem(value: 'delete', child: Text(tr('Odstrániť'))),
                             ],
                           ),
                         ),
@@ -1720,13 +1744,14 @@ class _AdminEmployeePageState extends State<AdminEmployeePage> {
     );
     if (changed == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Heslo zamestnanca bolo resetované.')),
+        SnackBar(content: Text(tr('Heslo zamestnanca bolo resetované.'))),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     return Scaffold(
       appBar: AppBar(
         title: BrandAppTitle(editing ? 'Upraviť zamestnanca' : 'Nový zamestnanec'),
@@ -1736,25 +1761,25 @@ class _AdminEmployeePageState extends State<AdminEmployeePage> {
         children: [
           DropdownButtonFormField<String>(
             initialValue: role,
-            decoration: const InputDecoration(labelText: 'Práva'),
-            items: const [DropdownMenuItem(value: 'employee', child: Text('OPERATOR')), DropdownMenuItem(value: 'admin', child: Text('ADMIN'))],
+            decoration: InputDecoration(labelText: tr('Práva')),
+            items: [DropdownMenuItem(value: 'employee', child: Text(tr('OPERATOR'))), DropdownMenuItem(value: 'admin', child: Text(tr('ADMIN')))],
             onChanged: (value) => setState(() => role = value ?? 'employee'),
           ),
           const SizedBox(height: 12),
-          TextField(controller: personalNumber, decoration: const InputDecoration(labelText: 'Osobné číslo')),
+          TextField(controller: personalNumber, decoration: InputDecoration(labelText: tr('Osobné číslo'))),
           const SizedBox(height: 12),
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'Meno')),
+          TextField(controller: name, decoration: InputDecoration(labelText: tr('Meno'))),
           const SizedBox(height: 12),
-          TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'E-mail pre pripomienky')),
+          TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: tr('E-mail pre pripomienky'))),
           const SizedBox(height: 12),
-          TextField(controller: login, decoration: const InputDecoration(labelText: 'Login')),
+          TextField(controller: login, decoration: InputDecoration(labelText: tr('Login'))),
           const SizedBox(height: 12),
           if (!editing)
             TextField(
               controller: password,
               obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Heslo',
+              decoration: InputDecoration(
+                labelText: tr('Heslo'),
                 helperText: 'Minimálne 8 znakov',
               ),
             )
@@ -1762,11 +1787,11 @@ class _AdminEmployeePageState extends State<AdminEmployeePage> {
             OutlinedButton.icon(
               onPressed: resetPassword,
               icon: const Icon(Icons.password_outlined),
-              label: const Text('Resetovať heslo zamestnanca'),
+              label: Text(tr('Resetovať heslo zamestnanca')),
             ),
           const SizedBox(height: 12),
-          const Text(
-            'Prevádzky',
+          Text(
+            tr('Prevádzky'),
             style: TextStyle(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
@@ -1797,27 +1822,27 @@ class _AdminEmployeePageState extends State<AdminEmployeePage> {
               }).toList(),
             ),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 6),
             child: Text(
-              'Zamestnanec si pri zadávaní dochádzky vyberie jednu z priradených prevádzok.',
+              tr('Zamestnanec si pri zadávaní dochádzky vyberie jednu z priradených prevádzok.'),
               style: TextStyle(fontSize: 12),
             ),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Aktívny účet'),
+            title: Text(tr('Aktívny účet')),
             value: active,
             onChanged: (value) => setState(() => active = value),
           ),
           if (error != null)
-            Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(tr(error!), style: TextStyle(color: Theme.of(context).colorScheme.error)),
           const SizedBox(height: 12),
           FilledButton(
             onPressed: busy ? null : save,
             child: busy
                 ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('Uložiť'),
+                : Text(tr('Uložiť')),
           ),
         ],
       ),
@@ -1876,6 +1901,7 @@ class _AdminResetPasswordPageState extends State<AdminResetPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     final employeeName = widget.employee['name']?.toString() ?? '';
     final employeeLogin = widget.employee['login']?.toString() ?? '';
     return Scaffold(
@@ -1884,14 +1910,14 @@ class _AdminResetPasswordPageState extends State<AdminResetPasswordPage> {
         padding: const EdgeInsets.all(16),
         children: [
           Text(employeeName, style: Theme.of(context).textTheme.titleLarge),
-          Text('Login: $employeeLogin'),
+          Text(tr('Login: $employeeLogin')),
           const SizedBox(height: 18),
           TextField(
             controller: password,
             obscureText: true,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Nové heslo',
+            decoration: InputDecoration(
+              labelText: tr('Nové heslo'),
               helperText: 'Minimálne 8 znakov',
             ),
           ),
@@ -1900,13 +1926,13 @@ class _AdminResetPasswordPageState extends State<AdminResetPasswordPage> {
             controller: confirmation,
             obscureText: true,
             onSubmitted: (_) => save(),
-            decoration: const InputDecoration(labelText: 'Zopakovať nové heslo'),
+            decoration: InputDecoration(labelText: tr('Zopakovať nové heslo')),
           ),
           const SizedBox(height: 8),
-          const Text('Po resete sa zamestnanec odhlási zo všetkých aktívnych prihlásení.'),
+          Text(tr('Po resete sa zamestnanec odhlási zo všetkých aktívnych prihlásení.')),
           if (error != null) ...[
             const SizedBox(height: 12),
-            Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(tr(error!), style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ],
           const SizedBox(height: 18),
           FilledButton.icon(
@@ -1914,7 +1940,7 @@ class _AdminResetPasswordPageState extends State<AdminResetPasswordPage> {
             icon: busy
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.password_outlined),
-            label: const Text('Resetovať heslo'),
+            label: Text(tr('Resetovať heslo')),
           ),
         ],
       ),
@@ -1983,6 +2009,7 @@ class _AdminLocationPageState extends State<AdminLocationPage> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     return Scaffold(
       appBar: AppBar(
         title: BrandAppTitle(editing ? 'Upraviť prevádzku' : 'Nová prevádzka'),
@@ -1990,23 +2017,23 @@ class _AdminLocationPageState extends State<AdminLocationPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'Názov')),
+          TextField(controller: name, decoration: InputDecoration(labelText: tr('Názov'))),
           const SizedBox(height: 12),
-          TextField(controller: city, decoration: const InputDecoration(labelText: 'Mesto')),
+          TextField(controller: city, decoration: InputDecoration(labelText: tr('Mesto'))),
           const SizedBox(height: 12),
-          TextField(controller: address, decoration: const InputDecoration(labelText: 'Adresa')),
+          TextField(controller: address, decoration: InputDecoration(labelText: tr('Adresa'))),
           const SizedBox(height: 8),
-          CheckboxListTile(contentPadding: EdgeInsets.zero, title: const Text('Povoliť zadávanie kilometrov'), subtitle: const Text('Zamestnanec pri tejto prevádzke uvidí pole KM.'), value: kmEnabled, onChanged: (value) => setState(() => kmEnabled = value ?? false)),
+          CheckboxListTile(contentPadding: EdgeInsets.zero, title: Text(tr('Povoliť zadávanie kilometrov')), subtitle: Text(tr('Zamestnanec pri tejto prevádzke uvidí pole KM.')), value: kmEnabled, onChanged: (value) => setState(() => kmEnabled = value ?? false)),
           if (error != null) ...[
             const SizedBox(height: 12),
-            Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(tr(error!), style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ],
           const SizedBox(height: 18),
           FilledButton(
             onPressed: busy ? null : save,
             child: busy
                 ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('Uložiť'),
+                : Text(tr('Uložiť')),
           ),
         ],
       ),
@@ -2083,7 +2110,7 @@ class _AdminAttendancePageState extends State<AdminAttendancePage> {
   }
 
   bool get kmEnabledForLocation {
-    final loc = widget.locations.cast<dynamic?>().firstWhere((x) => x?['id'] == locationId, orElse: () => null);
+    final loc = widget.locations.cast<dynamic>().firstWhere((x) => x?['id'] == locationId, orElse: () => null);
     return loc?['km_enabled'] == true;
   }
 
@@ -2136,6 +2163,7 @@ class _AdminAttendancePageState extends State<AdminAttendancePage> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     final usesTime = type == 'Práca' || type == 'Lekár';
     return Scaffold(
       appBar: AppBar(
@@ -2146,8 +2174,8 @@ class _AdminAttendancePageState extends State<AdminAttendancePage> {
         children: [
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Dátum'),
-            subtitle: Text(displayDate(day)),
+            title: Text(tr('Dátum')),
+            subtitle: Text(tr(displayDate(day))),
             trailing: const Icon(Icons.calendar_month),
             onTap: () async {
               final picked = await showDatePicker(
@@ -2161,7 +2189,7 @@ class _AdminAttendancePageState extends State<AdminAttendancePage> {
           ),
           DropdownButtonFormField<int>(
             initialValue: userId,
-            decoration: const InputDecoration(labelText: 'Zamestnanec'),
+            decoration: InputDecoration(labelText: tr('Zamestnanec')),
             items: widget.users
                 .map<DropdownMenuItem<int>>(
                   (item) => DropdownMenuItem<int>(
@@ -2175,7 +2203,7 @@ class _AdminAttendancePageState extends State<AdminAttendancePage> {
           const SizedBox(height: 12),
           DropdownButtonFormField<int>(
             initialValue: locationId,
-            decoration: const InputDecoration(labelText: 'Prevádzka'),
+            decoration: InputDecoration(labelText: tr('Prevádzka')),
             items: widget.locations
                 .map<DropdownMenuItem<int>>(
                   (item) => DropdownMenuItem<int>(
@@ -2189,20 +2217,20 @@ class _AdminAttendancePageState extends State<AdminAttendancePage> {
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue: type,
-            decoration: const InputDecoration(labelText: 'Typ'),
+            decoration: InputDecoration(labelText: tr('Typ')),
             items: types
-                .map((value) => DropdownMenuItem(value: value, child: Text(value)))
+                .map((value) => DropdownMenuItem(value: value, child: Text(tr(value))))
                 .toList(),
             onChanged: (value) => setState(() => type = value!),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue: status,
-            decoration: const InputDecoration(labelText: 'Stav'),
-            items: const [
-              DropdownMenuItem(value: 'approved', child: Text('Schválené')),
-              DropdownMenuItem(value: 'pending', child: Text('Čaká na schválenie')),
-              DropdownMenuItem(value: 'rejected', child: Text('Zamietnuté')),
+            decoration: InputDecoration(labelText: tr('Stav')),
+            items: [
+              DropdownMenuItem(value: 'approved', child: Text(tr('Schválené'))),
+              DropdownMenuItem(value: 'pending', child: Text(tr('Čaká na schválenie'))),
+              DropdownMenuItem(value: 'rejected', child: Text(tr('Zamietnuté'))),
             ],
             onChanged: (value) => setState(() => status = value!),
           ),
@@ -2216,7 +2244,7 @@ class _AdminAttendancePageState extends State<AdminAttendancePage> {
                       final picked = await showTimePicker(context: context, initialTime: from);
                       if (picked != null) setState(() => from = picked);
                     },
-                    child: Text('Od ${formatTime(from)}'),
+                    child: Text(tr('Od ${formatTime(from)}')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -2226,7 +2254,7 @@ class _AdminAttendancePageState extends State<AdminAttendancePage> {
                       final picked = await showTimePicker(context: context, initialTime: to);
                       if (picked != null) setState(() => to = picked);
                     },
-                    child: Text('Do ${formatTime(to)}'),
+                    child: Text(tr('Do ${formatTime(to)}')),
                   ),
                 ),
               ],
@@ -2237,35 +2265,35 @@ class _AdminAttendancePageState extends State<AdminAttendancePage> {
             TextField(
               controller: breakCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Prestávka v minútach'),
+              decoration: InputDecoration(labelText: tr('Prestávka v minútach')),
             ),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Odpočítať prestávku z pracovného času'),
+              title: Text(tr('Odpočítať prestávku z pracovného času')),
               value: deductBreak,
               onChanged: (value) => setState(() => deductBreak = value ?? true),
             ),
             if (kmEnabledForLocation) ...[
               const SizedBox(height: 12),
-              TextField(controller: kmCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Kilometre (km)', suffixText: 'km')),
+              TextField(controller: kmCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('Kilometre (km)'), suffixText: 'km')),
             ],
           ],
           const SizedBox(height: 12),
           TextField(
             controller: noteCtrl,
             maxLines: 3,
-            decoration: const InputDecoration(labelText: 'Poznámka'),
+            decoration: InputDecoration(labelText: tr('Poznámka')),
           ),
           if (error != null) ...[
             const SizedBox(height: 12),
-            Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(tr(error!), style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ],
           const SizedBox(height: 18),
           FilledButton(
             onPressed: busy ? null : save,
             child: busy
                 ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('Uložiť'),
+                : Text(tr('Uložiť')),
           ),
         ],
       ),

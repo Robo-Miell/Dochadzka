@@ -27,7 +27,7 @@
 .format-checks{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.format-checks label{display:flex;align-items:center;gap:6px;margin:0;font-weight:600}
 @media(max-width:850px){.stats,.grid3{grid-template-columns:1fr 1fr}.wrap{padding:12px}.brand-small{height:36px}.brandrow h2{font-size:20px}}@media(max-width:520px){.stats,.grid,.grid3{grid-template-columns:1fr}.top{align-items:flex-start}.brandrow{align-items:flex-start}.brand-small{display:none}.actions{min-width:150px}.shift-editor-row{grid-template-columns:1fr 1fr}.shift-editor-row .shift-name,.shift-editor-row .shift-deduct,.shift-editor-row .shift-remove{grid-column:1/-1}}
 </style>
-<link rel="stylesheet" href="/quality/shell.css?v=3"></head>
+<link rel="stylesheet" href="/quality/shell.css?v=3"><link rel="stylesheet" href="/ui-i18n.css?v=1"><script src="/ui-locales.js?v=1"></script><script src="/ui-i18n.js?v=1"></script></head>
 <body><script src="/shared.js"></script>
 <div class="wrap attendance-wrap">
   <section id="loginCard" class="card login hidden">
@@ -270,7 +270,7 @@ function pickerState(kind){
 function renderMultiChips(kind){
   const s=pickerState(kind);
   const selected=sortedEmployees().filter(u=>s.selected.has(Number(u.id)));
-  $(s.chips).innerHTML=selected.map(u=>`<span class="employee-chip">${esc(u.name)} <span>· ${esc(u.personal_number)}</span><button type="button" data-remove="${u.id}" aria-label="Odstrániť">×</button></span>`).join("");
+  $(s.chips).innerHTML=selected.map(u=>`<span class="employee-chip"><span translate="no">${esc(u.name)}</span> <span>· <span translate="no">${esc(u.personal_number)}</span></span><button type="button" data-remove="${u.id}" aria-label="Odstrániť">×</button></span>`).join("");
   $(s.chips).querySelectorAll("[data-remove]").forEach(b=>b.onclick=e=>{
     e.stopPropagation();
     s.selected.delete(Number(b.dataset.remove));
@@ -283,7 +283,7 @@ function updateMultiResults(kind){
   const s=pickerState(kind), q=$(s.search).value;
   const matches=sortedEmployees().filter(u=>!s.selected.has(Number(u.id))&&employeeMatches(u,q)).slice(0,30);
   $(s.results).innerHTML=matches.length
-    ? matches.map(u=>`<div class="employee-result" data-id="${u.id}"><span class="employee-result-name">${esc(u.name)}</span><span class="employee-result-number">${esc(u.personal_number)}</span></div>`).join("")
+    ? matches.map(u=>`<div class="employee-result" data-id="${u.id}"><span class="employee-result-name"><span translate="no">${esc(u.name)}</span></span><span class="employee-result-number"><span translate="no">${esc(u.personal_number)}</span></span></div>`).join("")
     : '<div class="employee-picker-empty">Žiadny zamestnanec</div>';
   $(s.results).querySelectorAll("[data-id]").forEach(r=>r.onclick=()=>{
     s.selected.add(Number(r.dataset.id));
@@ -301,7 +301,7 @@ function hideMultiResults(kind){$(pickerState(kind).results).classList.add("hidd
 function renderAttendanceUser(){
   const u=users.find(x=>Number(x.id)===Number(attendanceSelectedUserId));
   $("auser").value=u?String(u.id):"";
-  $("aUserChip").innerHTML=u?`<span class="employee-chip">${esc(u.name)} <span>· ${esc(u.personal_number)}</span><button type="button" id="clearAUser" aria-label="Odstrániť">×</button></span>`:"";
+  $("aUserChip").innerHTML=u?`<span class="employee-chip"><span translate="no">${esc(u.name)}</span> <span>· <span translate="no">${esc(u.personal_number)}</span></span><button type="button" id="clearAUser" aria-label="Odstrániť">×</button></span>`:"";
   if(u)$("aUserSearch").value="";
   const clear=$("clearAUser");if(clear)clear.onclick=e=>{e.stopPropagation();attendanceSelectedUserId=null;renderAttendanceUser();showAttendanceUserResults();$("aUserSearch").focus()}
 }
@@ -309,7 +309,7 @@ function updateAttendanceUserResults(){
   const q=$("aUserSearch").value;
   const matches=sortedEmployees().filter(u=>employeeMatches(u,q)&&Number(u.id)!==Number(attendanceSelectedUserId)).slice(0,30);
   $("aUserResults").innerHTML=matches.length
-    ?matches.map(u=>`<div class="employee-result" data-id="${u.id}"><span class="employee-result-name">${esc(u.name)}</span><span class="employee-result-number">${esc(u.personal_number)}</span></div>`).join("")
+    ?matches.map(u=>`<div class="employee-result" data-id="${u.id}"><span class="employee-result-name"><span translate="no">${esc(u.name)}</span></span><span class="employee-result-number"><span translate="no">${esc(u.personal_number)}</span></span></div>`).join("")
     :'<div class="employee-picker-empty">Žiadny zamestnanec</div>';
   $("aUserResults").querySelectorAll("[data-id]").forEach(r=>r.onclick=()=>{
     attendanceSelectedUserId=Number(r.dataset.id);
@@ -340,7 +340,7 @@ function renderEmployees(){
   if([...filter.options].some(o=>o.value===selected))filter.value=selected;
   const filtered=accounts.filter(u=>{const ids=Array.isArray(u.location_ids)&&u.location_ids.length?u.location_ids:[u.location_id].filter(Boolean);return !filter.value||(filter.value==='unassigned'?ids.length===0:ids.some(id=>String(id)===filter.value))});
   $("employeeFilterCount").textContent=`Zobrazených ${filtered.length} z ${accounts.length} zamestnancov`;
-  $("empBody").innerHTML=filtered.map(x=>`<tr><td><b>${esc(x.personal_number)}</b></td><td>${esc(x.name)}</td><td>${esc(x.login)}</td><td>${x.role==="admin"?"ADMIN":"OPERATOR"}</td><td>${esc((Array.isArray(x.location_names)&&x.location_names.length?x.location_names:[x.location_name].filter(Boolean)).join(", "))}</td><td>${x.active?'<span class="badge approved">Aktívny</span>':'<span class="badge rejected">Neaktívny</span>'}</td><td><div class="actions"><button class="ghost editEmp" data-id="${x.id}">Upraviť</button><button ${x.role==="admin"?"disabled":""} class="${x.active?'warn':'ok'} toggle" data-id="${x.id}">${x.active?'Deaktivovať':'Aktivovať'}</button><button ${x.role==="admin"?"disabled":""} class="danger delEmp" data-id="${x.id}">Odstrániť</button></div></td></tr>`).join("")||'<tr><td colspan="7" class="empty">Žiadni zamestnanci pre zvolenú prevádzku.</td></tr>';
+  $("empBody").innerHTML=filtered.map(x=>`<tr><td><b><span translate="no">${esc(x.personal_number)}</span></b></td><td><span translate="no">${esc(x.name)}</span></td><td><span translate="no">${esc(x.login)}</span></td><td>${x.role==="admin"?"ADMIN":"OPERATOR"}</td><td><span translate="no">${esc((Array.isArray(x.location_names)&&x.location_names.length?x.location_names:[x.location_name].filter(Boolean)).join(", "))}</span></td><td>${x.active?'<span class="badge approved">Aktívny</span>':'<span class="badge rejected">Neaktívny</span>'}</td><td><div class="actions"><button class="ghost editEmp" data-id="${x.id}">Upraviť</button><button ${x.role==="admin"?"disabled":""} class="${x.active?'warn':'ok'} toggle" data-id="${x.id}">${x.active?'Deaktivovať':'Aktivovať'}</button><button ${x.role==="admin"?"disabled":""} class="danger delEmp" data-id="${x.id}">Odstrániť</button></div></td></tr>`).join("")||'<tr><td colspan="7" class="empty">Žiadni zamestnanci pre zvolenú prevádzku.</td></tr>';
 
   document.querySelectorAll(".editEmp").forEach(b=>b.onclick=()=>openEmployee(Number(b.dataset.id)));
   document.querySelectorAll(".toggle").forEach(b=>b.onclick=async()=>{
@@ -363,12 +363,12 @@ function renderLocations(){
   $("locBody").innerHTML=locations.map(x=>{
     const locShifts=shifts.filter(s=>s.location_id===x.id);
     const shiftHtml=locShifts.length
-      ? `<div class="shift-summary">${locShifts.map(s=>`<span class="shift-pill">${esc(s.name)} ${esc(s.time_from)}–${esc(s.time_to)} · prestávka ${Number(s.break_minutes||0)} min · ${s.deduct_break===false?'platená':'odrátať'}</span>`).join("")}</div>`
+      ? `<div class="shift-summary">${locShifts.map(s=>`<span class="shift-pill"><span translate="no">${esc(s.name)}</span> ${esc(s.time_from)}–${esc(s.time_to)} · prestávka ${Number(s.break_minutes||0)} min · ${s.deduct_break===false?'platená':'odrátať'}</span>`).join("")}</div>`
       : '<span class="muted">Bez prednastavených zmien</span>';
     const reportHtml=x.reporting_enabled
       ? `<span class="badge approved">Zapnutý</span><div class="muted" style="margin-top:5px">${reportFrequencyText(x)} · ${esc(x.reporting_time||"08:00")}</div>`
       : '<span class="badge">Vypnutý</span>';
-    return `<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.city)}</td><td>${esc(x.address)}</td><td>${x.km_enabled?'<span class="badge approved">Povolené</span>':'<span class="badge">Nie</span>'}</td><td>${shiftHtml}</td><td>${reportHtml}</td><td><div class="actions"><button class="ghost editLoc" data-id="${x.id}">Upraviť</button><button class="danger delLoc" data-id="${x.id}">Odstrániť</button></div></td></tr>`;
+    return `<tr><td><b><span translate="no">${esc(x.name)}</span></b></td><td><span translate="no">${esc(x.city)}</span></td><td><span translate="no">${esc(x.address)}</span></td><td>${x.km_enabled?'<span class="badge approved">Povolené</span>':'<span class="badge">Nie</span>'}</td><td>${shiftHtml}</td><td>${reportHtml}</td><td><div class="actions"><button class="ghost editLoc" data-id="${x.id}">Upraviť</button><button class="danger delLoc" data-id="${x.id}">Odstrániť</button></div></td></tr>`;
   }).join("")||'<tr><td colspan="7" class="empty">Žiadne prevádzky.</td></tr>';
 
   document.querySelectorAll(".editLoc").forEach(b=>b.onclick=()=>openLocation(Number(b.dataset.id)));
@@ -390,7 +390,7 @@ function billingConfirmation(x){
 
 function renderPending(){
   const p=attendance.filter(x=>x.status==="pending");
-  $("pendingBody").innerHTML=p.map(x=>`<tr><td>${esc(x.work_date)}</td><td>${esc(x.user_name)}</td><td>${esc(x.location_name)}</td><td>${esc(x.type)}</td><td>${timeText(x)}</td><td>${x.km?`${Number(x.km)} km`:"—"}</td><td>${billingConfirmation(x)}</td><td><div class="actions"><button class="ok approve" data-id="${x.id}">Schváliť</button><button class="danger reject" data-id="${x.id}">Zamietnuť</button><button class="ghost" data-history-module="attendance" data-history-id="${x.id}">História</button><button class="ghost editPending" data-id="${x.id}">Upraviť</button></div></td></tr>`).join("")||'<tr><td colspan="8" class="empty">Žiadne čakajúce záznamy.</td></tr>';
+  $("pendingBody").innerHTML=p.map(x=>`<tr><td>${esc(x.work_date)}</td><td><span translate="no">${esc(x.user_name)}</span></td><td><span translate="no">${esc(x.location_name)}</span></td><td>${esc(x.type)}</td><td>${timeText(x)}</td><td>${x.km?`${Number(x.km)} km`:"—"}</td><td>${billingConfirmation(x)}</td><td><div class="actions"><button class="ok approve" data-id="${x.id}">Schváliť</button><button class="danger reject" data-id="${x.id}">Zamietnuť</button><button class="ghost" data-history-module="attendance" data-history-id="${x.id}">História</button><button class="ghost editPending" data-id="${x.id}">Upraviť</button></div></td></tr>`).join("")||'<tr><td colspan="8" class="empty">Žiadne čakajúce záznamy.</td></tr>';
   document.querySelectorAll(".approve").forEach(b=>b.onclick=()=>setStatus(b.dataset.id,"approved"));
   document.querySelectorAll(".reject").forEach(b=>b.onclick=()=>setStatus(b.dataset.id,"rejected"));
   document.querySelectorAll(".editPending").forEach(b=>b.onclick=()=>openAttendance(Number(b.dataset.id)));
@@ -403,7 +403,7 @@ function renderAttendance(){
     const userOk=selectedFilterUsers.size===0||selectedFilterUsers.has(Number(x.user_id));
     return userOk&&(!l||String(x.location_id)===l)&&(!fr||x.work_date>=fr)&&(!to||x.work_date<=to);
   });
-  $("attBody").innerHTML=a.map(x=>`<tr><td>${esc(x.work_date)}</td><td>${esc(x.personal_number)}</td><td>${esc(x.user_name)}</td><td>${esc(x.location_name)}</td><td>${esc(x.type)}</td><td>${timeText(x)}</td><td>${Number(x.break_minutes||0)} min ${x.type==="Práca"?(x.deduct_break===false?'<span class="badge">neodrátať</span>':'<span class="badge approved">odrátať</span>'):''}</td><td>${Number(x.hours||0).toFixed(2)}</td><td>${x.km?`${Number(x.km)} km`:"—"}</td><td>${billingConfirmation(x)}</td><td>${status(x.status)}</td><td title="${esc(x.note)}">${esc((x.note||"").length>28?(x.note||"").slice(0,28)+"…":x.note||"")}</td><td><div class="actions"><button class="ghost" data-history-module="attendance" data-history-id="${x.id}">História</button><button class="ghost editAtt" data-id="${x.id}">Upraviť</button><button class="danger delAtt" data-id="${x.id}">Odstrániť</button></div></td></tr>`).join("")||'<tr><td colspan="13" class="empty">Pre zvolený filter nie sú záznamy.</td></tr>';
+  $("attBody").innerHTML=a.map(x=>`<tr><td>${esc(x.work_date)}</td><td><span translate="no">${esc(x.personal_number)}</span></td><td><span translate="no">${esc(x.user_name)}</span></td><td><span translate="no">${esc(x.location_name)}</span></td><td>${esc(x.type)}</td><td>${timeText(x)}</td><td>${Number(x.break_minutes||0)} min ${x.type==="Práca"?(x.deduct_break===false?'<span class="badge">neodrátať</span>':'<span class="badge approved">odrátať</span>'):''}</td><td>${Number(x.hours||0).toFixed(2)}</td><td>${x.km?`${Number(x.km)} km`:"—"}</td><td>${billingConfirmation(x)}</td><td>${status(x.status)}</td><td title="${esc(x.note)}"><span translate="no">${esc((x.note||"").length>28?(x.note||"").slice(0,28)+"…":x.note||"")}</span></td><td><div class="actions"><button class="ghost" data-history-module="attendance" data-history-id="${x.id}">História</button><button class="ghost editAtt" data-id="${x.id}">Upraviť</button><button class="danger delAtt" data-id="${x.id}">Odstrániť</button></div></td></tr>`).join("")||'<tr><td colspan="13" class="empty">Pre zvolený filter nie sú záznamy.</td></tr>';
   document.querySelectorAll(".editAtt").forEach(b=>b.onclick=()=>openAttendance(Number(b.dataset.id)));
   document.querySelectorAll(".delAtt").forEach(b=>b.onclick=()=>deleteAttendance(Number(b.dataset.id)));
 }
@@ -414,7 +414,7 @@ function employeeLocationIds(u){
 }
 function renderEmployeeLocationChoices(selectedIds=[]){
   const selected=new Set((selectedIds||[]).map(Number));
-  $("elocs").innerHTML=locations.map(l=>`<label class="location-check"><input class="empLocCheck" type="checkbox" value="${l.id}" ${selected.has(Number(l.id))?'checked':''}><span>${esc(l.name)}${l.city?` · ${esc(l.city)}`:''}</span></label>`).join("")||'<div class="empty">Najprv vytvor prevádzku.</div>';
+  $("elocs").innerHTML=locations.map(l=>`<label class="location-check"><input class="empLocCheck" type="checkbox" value="${l.id}" ${selected.has(Number(l.id))?'checked':''}><span><span translate="no">${esc(l.name)}</span>${l.city?` · <span translate="no">${esc(l.city)}</span>`:''}</span></label>`).join("")||'<div class="empty">Najprv vytvor prevádzku.</div>';
 }
 
 function openEmployee(id=null){
@@ -659,6 +659,6 @@ const m=new Date(),first=new Date(m.getFullYear(),m.getMonth(),1),last=new Date(
 if(!token)location.replace("/");
 if(token){$("loginCard").classList.add("hidden");$("app").classList.remove("hidden");refresh().catch(()=>{localStorage.removeItem("dochadzka_token");location.reload()})}
 </script>
-<script src="/presence.js?v=1"></script><script src="/history.js?v=2"></script></body>
+<script src="/presence.js?v=languages-1"></script><script src="/history.js?v=languages-1"></script></body>
 </html>
 <script>if(location.hash==="#employees")document.querySelector('[data-tab="employees"]').click();</script><script>document.getElementById('attendanceMenu').onclick=()=>{const open=document.querySelector('.miell-sidebar').classList.toggle('open');document.getElementById('attendanceMenu').setAttribute('aria-expanded',String(open))};document.querySelector('.miell-today').textContent=new Date().toLocaleDateString('sk-SK');</script>

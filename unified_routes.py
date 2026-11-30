@@ -16,6 +16,9 @@ def register(host):
     def health():
         return {'status': 'ok', 'application': 'MIELL Unified'}
 
+    @app.get('/ui-locales.js')
+    @app.get('/ui-i18n.js')
+    @app.get('/ui-i18n.css')
     @app.get('/shared.js')
     @app.get('/portal.js')
     @app.get('/portal.css')

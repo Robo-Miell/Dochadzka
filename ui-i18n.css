@@ -1,0 +1,5 @@
+.miell-language{display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-end;gap:6px;flex-shrink:0;margin:8px 0 8px auto!important;font-size:13px!important;font-weight:500}
+.miell-language select{width:auto!important;min-width:118px;max-width:165px;padding:7px 9px!important;border:1px solid #d5e2d8;border-radius:8px;background:white;color:#173324;font:inherit;cursor:pointer}
+.miell-topbar,.topbar{flex-wrap:wrap;height:auto!important;min-height:92px;padding-top:10px!important;padding-bottom:10px!important}
+.shift-picker input{width:1px;height:1px;margin:0}
+@media(max-width:600px){.miell-language select{min-width:110px;font-size:12px}.miell-topbar .miell-today,.topbar #todayLabel{display:none}}

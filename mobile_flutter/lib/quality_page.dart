@@ -1,3 +1,4 @@
+import 'ui_language.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -39,17 +40,17 @@ class _QualityPageState extends State<QualityPage> {
       final report = await fetchQualityReport(client, origin, message.message, widget.token);
       if (!mounted) return;
       final saved = await FilePicker.saveFile(
-        dialogTitle: 'Uložiť report', fileName: report.name, bytes: report.bytes,
+        dialogTitle: tr('Uložiť report'), fileName: report.name, bytes: report.bytes,
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(saved == null ? 'Uloženie bolo zrušené.' : 'Report bol uložený.'),
+          content: Text(tr(saved == null ? 'Uloženie bolo zrušené.' : 'Report bol uložený.')),
         ));
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          content: Text(tr(e.toString().replaceFirst('Exception: ', ''))),
           duration: const Duration(seconds: 8),
         ));
       }
@@ -89,6 +90,10 @@ class _QualityPageState extends State<QualityPage> {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..addJavaScriptChannel('MiellScanner', onMessageReceived: scanDelivery)
       ..addJavaScriptChannel('MiellDownloads', onMessageReceived: downloadReport)
+      ..addJavaScriptChannel('MiellLanguage', onMessageReceived: (message) async {
+        final current = Uri.tryParse(await controller.currentUrl() ?? '');
+        if (current?.origin == origin.origin && mounted) await setUiLanguage(message.message);
+      })
       ..setNavigationDelegate(NavigationDelegate(
         onNavigationRequest: (request) {
           final uri = Uri.tryParse(request.url);
@@ -110,7 +115,7 @@ class _QualityPageState extends State<QualityPage> {
           try {
             if (!authenticated && uri.path == '/health') {
               await controller.runJavaScript(
-                'localStorage.clear(); localStorage.setItem("dochadzka_token", ${jsonEncode(widget.token)});',
+                'localStorage.clear(); localStorage.setItem("miell_language", ${jsonEncode(uiLanguage.value)}); localStorage.setItem("dochadzka_token", ${jsonEncode(widget.token)});',
               );
               authenticated = true;
               await controller.loadRequest(origin.resolve('/quality/'));
@@ -145,18 +150,20 @@ class _QualityPageState extends State<QualityPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Kvalita'), actions: [
-      IconButton(tooltip: 'Obnoviť', icon: const Icon(Icons.refresh), onPressed: () {
+  Widget build(BuildContext context) {
+    Localizations.localeOf(context);
+    return Scaffold(
+    appBar: AppBar(title: Text(tr('Kvalita')), actions: [
+      IconButton(tooltip: tr('Obnoviť'), icon: const Icon(Icons.refresh), onPressed: () {
         authenticated = false;
         controller.loadRequest(origin.resolve('/health'));
       }),
     ]),
     body: SafeArea(child: Stack(children: [
       WebViewWidget(controller: controller),
-      if (exporting) const Positioned(top: 0, left: 0, right: 0,
+      if (exporting) Positioned(top: 0, left: 0, right: 0,
         child: Material(child: Column(children: [LinearProgressIndicator(),
-          Padding(padding: EdgeInsets.all(12), child: Text('Pripravujem report…')),
+          Padding(padding: EdgeInsets.all(12), child: Text(tr('Pripravujem report…'))),
         ])),
       ),
       if (loading) const Positioned.fill(
@@ -164,8 +171,9 @@ class _QualityPageState extends State<QualityPage> {
       ),
       if (error != null) Positioned.fill(child: ColoredBox(
         color: Colors.white,
-        child: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(error!))),
+        child: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(tr(error!)))),
       )),
     ])),
   );
+  }
 }

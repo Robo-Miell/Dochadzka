@@ -8,7 +8,7 @@ async function refresh(){
  if(loading||busy||!localStorage.getItem('dochadzka_token')||document.hidden)return;loading=true;
  try{
   if(box.dataset.admin==='1'){
-   const d=await api('overview');box.innerHTML='<h3>Aktuálne v práci</h3><p>Stav podľa príchodov a odchodov · aktualizácia každých 30 sekúnd</p>'+d.locations.map(l=>`<section style="margin:12px 0;padding:12px;border:1px solid #dce5e0;border-radius:10px"><strong>${esc(l.name)} · ${l.people.length}</strong>${l.people.map(p=>`<p>${esc(p.name)} (${esc(p.personal_number)}) — od ${time(p.started_at)} ${p.overdue?' · ⚠ Viac než 12 hodín':''}${!p.email_configured?' · E-mail nie je nastavený':''}</p>`).join('')||'<p>Nikto nie je prihlásený v práci.</p>'}</section>`).join('');
+   const d=await api('overview');box.innerHTML='<h3>Aktuálne v práci</h3><p>Stav podľa príchodov a odchodov · aktualizácia každých 30 sekúnd</p>'+d.locations.map(l=>`<section style="margin:12px 0;padding:12px;border:1px solid #dce5e0;border-radius:10px"><strong><span translate="no">${esc(l.name)}</span> · ${l.people.length}</strong>${l.people.map(p=>`<p><span translate="no">${esc(p.name)}</span> (<span translate="no">${esc(p.personal_number)}</span>) — od ${time(p.started_at)} ${p.overdue?' · ⚠ Viac než 12 hodín':''}${!p.email_configured?' · E-mail nie je nastavený':''}</p>`).join('')||'<p>Nikto nie je prihlásený v práci.</p>'}</section>`).join('');
   }else{
    state=await api('me');const r=await fetch('/api/locations',{headers:{Authorization:'Bearer '+localStorage.getItem('dochadzka_token')}});if(!r.ok)throw Error('Prevádzky sa nedajú načítať');const locations=await r.json();
    const selected=box.querySelector('select')?.value;

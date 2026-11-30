@@ -6,3 +6,7 @@ __pycache__/
 .env
 test-output/
 .pytest_cache/
+tmp/
+mobile_flutter/.dart_tool/
+mobile_flutter/build/
+mobile_flutter/.flutter-plugins-dependencies

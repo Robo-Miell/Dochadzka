@@ -7,7 +7,7 @@ window.miellJobDocuments=async function(root,jobId,editable){
     const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+token()}});
     if(!r.ok){let d={};try{d=await r.json()}catch{};throw new Error(d.detail||`HTTP ${r.status}`)}return r;
   }
-  function text(tag,value){const e=document.createElement(tag);e.textContent=value;return e}
+  function text(tag,value){const e=document.createElement(tag);e.textContent=value;if(tag==='small'&&value.includes(' · '))e.translate=false;return e}
   function button(label,action){const b=text('button',label);b.type='button';b.className='btn';b.onclick=action;return b}
   async function preview(doc){
     const dialog=document.createElement('dialog');dialog.style.cssText='width:96vw;max-width:1200px;max-height:94vh;padding:12px;border:1px solid #dae5dc;border-radius:12px;';
@@ -16,7 +16,7 @@ window.miellJobDocuments=async function(root,jobId,editable){
     const status=text('span',''),body=document.createElement('div'),img=document.createElement('img');img.alt=names[doc.kind];img.style.cssText='width:100%;height:auto;display:block';body.style.overflow='auto';body.append(img);
     const close=button('Zavrieť',()=>dialog.close()),prev=button('←',()=>load(current-1)),next=button('→',()=>load(current+1));
     const zoom=button('Zväčšiť',()=>{img.style.width=img.style.width==='1600px'?'100%':'1600px'});
-    toolbar.append(text('strong',names[doc.kind]+' · '+doc.filename),prev,status,next,zoom,close);dialog.append(toolbar,body);document.body.append(dialog);
+    toolbar.append(text('strong',MiellI18n.t(names[doc.kind])+' · '+doc.filename),prev,status,next,zoom,close);dialog.append(toolbar,body);document.body.append(dialog);
     dialog.addEventListener('close',()=>{sequence++;if(objectURL)URL.revokeObjectURL(objectURL);dialog.remove()},{once:true});
     dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
     async function load(n){
