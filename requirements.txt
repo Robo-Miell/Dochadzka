@@ -13,3 +13,5 @@ XlsxWriter==3.2.9
 lxml>=5.3,<7
 
 tzdata==2026.3
+
+PyMuPDF==1.26.6

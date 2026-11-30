@@ -48,6 +48,8 @@ def configure(data_dir):
             con.execute('ALTER TABLE jobs ADD COLUMN location_id INTEGER')
     from . import oktorun
     oktorun.initialize()
+    from . import job_documents
+    job_documents.initialize()
     install_exports(legacy)
 
 
@@ -351,7 +353,7 @@ def register(host):
 
     @app.get('/quality/{asset}')
     def quality_asset(asset: str):
-        if asset not in {'app.css', 'app.js', 'logo.png', 'shell.css', 'scanner.js', 'record-scroll.js', 'oktorun.js'}:
+        if asset not in {'app.css', 'app.js', 'logo.png', 'shell.css', 'scanner.js', 'record-scroll.js', 'oktorun.js', 'job-documents.js'}:
             raise HTTPException(404)
         return FileResponse(Path(legacy.STATIC_DIR) / asset)
 
@@ -360,6 +362,26 @@ def register(host):
         from . import oktorun
         import hashlib
         scope=hashlib.sha256(request.headers.get('authorization','').encode()).hexdigest()
+        documents_match=re.fullmatch(r'jobs/(\d+)/documents(?:/(instruction|alert)(?:/pages/(\d+))?)?',endpoint)
+        if documents_match:
+            from . import job_documents
+            from urllib.parse import unquote
+            jid=int(documents_match[1]);kind=documents_match[2];page=documents_match[3]
+            with legacy.db() as con:job=legacy.get_job(con,jid,True)
+            job_documents.check_access(job,user.role,host.assigned_location_ids(user),request.method!='GET')
+            if request.method=='GET' and not kind:
+                return await run_in_threadpool(job_documents.listing,jid)
+            if request.method=='GET' and kind and page:
+                content=await run_in_threadpool(job_documents.render_page,jid,kind,int(page),request.query_params.get('revision',''))
+                return Response(content,media_type='image/png',headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
+            if request.method=='PUT' and kind and not page:
+                chunks=[];size=0
+                async for chunk in request.stream():
+                    size+=len(chunk)
+                    if size>job_documents.MAX_BYTES:raise HTTPException(413,'Súbor môže mať najviac 10 MB')
+                    chunks.append(chunk)
+                return await run_in_threadpool(job_documents.save,jid,kind,unquote(request.headers.get('X-Filename','Dokument')),b''.join(chunks),user.id)
+            raise HTTPException(405,'Nepodporovaná operácia')
         safety_match=re.fullmatch(r'jobs/(\d+)/oktorun/(start|submit|retry)',endpoint)
         if safety_match and request.method=='POST':
             jid=int(safety_match[1])
