@@ -1,7 +1,7 @@
 # UI languages
 
 The portal and Flutter app share Slovak, English and Hungarian UI translations.
-Edit `ui.tsv` (source | English | Hungarian), then run
+Edit `ui.tsv` (source | English | Hungarian | optional Slovak override for legacy English labels), then run
 `python tools/build_ui_locales.py`. Commit both generated catalogues.
 Numeric placeholders such as `{0}` preserve dynamic values. Avoid broad
 word replacement: job descriptions, employee/site names and notes are data.

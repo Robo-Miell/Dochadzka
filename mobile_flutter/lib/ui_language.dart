@@ -19,10 +19,16 @@ Future<void> setUiLanguage(String value) async {
   await prefs.setString(uiLanguageKey, value);
 }
 
-final _aliases = <String, List<String>>{
-  for (final values in uiCatalog.values)
-    for (final value in values) value: values,
-};
+final _aliases = () {
+  final result = <String, List<String>>{};
+  for (final entry in uiCatalog.entries) {
+    result.putIfAbsent(entry.key, () => entry.value);
+    for (final value in entry.value) {
+      result.putIfAbsent(value, () => entry.value);
+    }
+  }
+  return result;
+}();
 final _templates = [
   for (final entry in uiCatalog.entries)
     if (RegExp(r'\{\d+\}').hasMatch(entry.key))

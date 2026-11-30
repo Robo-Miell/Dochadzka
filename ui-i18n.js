@@ -9,6 +9,7 @@
   const aliases = new Map(), templates = [];
   const escapeRegex = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const [source, values] of Object.entries(catalog)) {
+    if (!aliases.has(normalise(source))) aliases.set(normalise(source), values);
     for (const value of values) if (!aliases.has(normalise(value))) aliases.set(normalise(value), values);
     if (/\{\d+\}/.test(source)) {
       const keys = [...source.matchAll(/\{(\d+)\}/g)].map(m => +m[1]);

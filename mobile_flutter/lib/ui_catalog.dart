@@ -201,7 +201,7 @@ const uiCatalog = <String, List<String>>{
     "Áttekintés"
   ],
   "Dashboard": [
-    "Dashboard",
+    "Prehľad",
     "Overview",
     "Áttekintés"
   ],
@@ -551,12 +551,12 @@ const uiCatalog = <String, List<String>>{
     "Archivált"
   ],
   "Archive": [
-    "Archive",
+    "Archivovať",
     "Archive",
     "Archiválás"
   ],
   "Restore": [
-    "Restore",
+    "Obnoviť",
     "Restore",
     "Visszaállítás"
   ],
@@ -1716,7 +1716,7 @@ const uiCatalog = <String, List<String>>{
     "Megbízás szerkesztése"
   ],
   "Order": [
-    "Order",
+    "Objednávka",
     "Order",
     "Megrendelés"
   ],
@@ -1851,7 +1851,7 @@ const uiCatalog = <String, List<String>>{
     "Norma (mp/db)"
   ],
   "Norm s/item": [
-    "Norm s/item",
+    "Norma s/ks",
     "Target s/part",
     "Norma mp/db"
   ],
@@ -2201,32 +2201,32 @@ const uiCatalog = <String, List<String>>{
     "Ehhez a megbízáshoz nincs hibatípus megadva."
   ],
   "Reworked OK": [
-    "Reworked OK",
+    "Opravené OK",
     "Reworked OK",
     "Javított OK"
   ],
   "Reworked NOK": [
-    "Reworked NOK",
+    "Opravené NOK",
     "Reworked NOK",
     "Javított NOK"
   ],
   "Target/h": [
-    "Target/h",
+    "Norma/h",
     "Target/h",
     "Norma/óra"
   ],
   "Actual/h": [
-    "Actual/h",
+    "Skutočný výkon/h",
     "Actual/h",
     "Tényleges/óra"
   ],
   "Deviation": [
-    "Deviation",
+    "Odchýlka",
     "Deviation",
     "Eltérés"
   ],
   "Operator": [
-    "Operator",
+    "Operátor",
     "Operator",
     "Operátor"
   ],
@@ -2331,7 +2331,7 @@ const uiCatalog = <String, List<String>>{
     "Összesített ellenőrzött darabszám – havonta"
   ],
   "Daily XLSM date": [
-    "Daily XLSM date",
+    "Dátum denného XLSM",
     "Daily XLSM date",
     "Napi XLSM dátuma"
   ],
@@ -2941,7 +2941,7 @@ const uiCatalog = <String, List<String>>{
     "Az előző napi jelentést küldi el."
   ],
   "Off": [
-    "Off",
+    "Vypnuté",
     "Off",
     "Kikapcsolva"
   ],
@@ -3301,17 +3301,17 @@ const uiCatalog = <String, List<String>>{
     "Az oldal nem létezik"
   ],
   "approved": [
-    "approved",
+    "Schválené",
     "Approved",
     "Jóváhagyva"
   ],
   "pending": [
-    "pending",
+    "Čaká",
     "Pending",
     "Függőben"
   ],
   "rejected": [
-    "rejected",
+    "Zamietnuté",
     "Rejected",
     "Elutasítva"
   ],
@@ -3864,5 +3864,65 @@ const uiCatalog = <String, List<String>>{
     "Report sa nepodarilo stiahnuť (HTTP {0}).",
     "Unable to download report (HTTP {0}).",
     "A jelentés nem tölthető le (HTTP {0})."
+  ],
+  "Frekvencia": [
+    "Frekvencia",
+    "Frequency",
+    "Gyakoriság"
+  ],
+  "Hodiny": [
+    "Hodiny",
+    "Hours",
+    "Órák"
+  ],
+  "Denne": [
+    "Denne",
+    "Daily",
+    "Naponta"
+  ],
+  "Týždenne": [
+    "Týždenne",
+    "Weekly",
+    "Hetente"
+  ],
+  "Mesačne": [
+    "Mesačne",
+    "Monthly",
+    "Havonta"
+  ],
+  "None": [
+    "Žiadne",
+    "None",
+    "Nincs"
+  ],
+  "Shift": [
+    "Zmena",
+    "Shift",
+    "Műszak"
+  ],
+  "Report": [
+    "Report",
+    "Report",
+    "Jelentés"
+  ],
+  "R. – Ranná": [
+    "R. – Ranná",
+    "R. – Morning",
+    "R. – Délelőtt"
+  ],
+  "P. – Poobedná": [
+    "P. – Poobedná",
+    "P. – Afternoon",
+    "P. – Délután"
+  ],
+  "N. – Nočná": [
+    "N. – Nočná",
+    "N. – Night",
+    "N. – Éjszaka"
+  ],
+  "V roletových filtroch môžeš označiť viac zákaziek, dielov, zmien aj používateľov. Červený riadok = výkon mimo ±10 % hodinovej normy.": [
+    "V roletových filtroch môžeš označiť viac zákaziek, dielov, zmien aj používateľov. Červený riadok = výkon mimo ±10 % hodinovej normy.",
+    "Select multiple jobs, parts, shifts and users in the filters. A red row means performance is outside ±10% of the hourly target.",
+    "A szűrőkben több megbízást, alkatrészt, műszakot és felhasználót választhatsz. A piros sor az óránkénti normától ±10%-nál nagyobb eltérést jelent."
   ]
 };

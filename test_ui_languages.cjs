@@ -25,6 +25,7 @@ async function fixture(browser, role='admin', lang='sk') {
       else if(p==='/quality/api/me')data={user:{...user,role}};
       else if(p==='/quality/api/dashboard')data={jobs:[{...job,checked:28,ok:27,nok:1}],checked:28,ok:27,nok:1,active_jobs:1};
       else if(p==='/quality/api/jobs')data={jobs:[job]};
+      else if(p==='/quality/api/users')data={users:[user]};
       else if(p==='/quality/api/jobs/1')data={job};
       else if(p.endsWith('/documents'))data={documents:[]};
       else if(p.endsWith('/progress'))data={messages:[]};
@@ -114,6 +115,16 @@ test('Admin and Quality dynamic screens translate without changing job data or r
     assert.equal(await page.locator('#rDelivery').inputValue(),'S123456');
     assert.ok((await page.locator('#view').innerText()).includes('Job documents'));
     assert.ok((await page.locator('#saveRecord').innerText()).includes('Save record'));
+    await page.locator('[data-view="records"]').click();
+    await page.waitForSelector('#fUserInput');
+    await lang(page,'hu');
+    await page.locator('#fUserInput').click();
+    assert.equal(await page.locator('#fUserOptions span').innerText(),'Práca');
+    await page.locator('#fShiftInput').click();
+    assert.equal(await page.locator('#fShiftOptions label').first().innerText(),'R. – Délelőtt');
+    await page.locator('#fShiftOptions input[value="R"]').check();
+    assert.equal(await page.locator('#fShiftInput').getAttribute('placeholder'),'1 kiválasztva');
+    assert.deepEqual(await page.evaluate(()=>getMulti('fShift')),['R']);
     assert.deepEqual(errors,[]);
     await page.close();
   }finally{await browser.close();}

@@ -39,7 +39,7 @@ Spravovať dochádzku|Manage attendance|Jelenlét kezelése
 Príchody, odchody a odpracované hodiny|Arrivals, departures and hours worked|Érkezések, távozások és ledolgozott órák
 Zákazky a zadávanie záznamov kvality|Jobs and quality records|Megbízások és minőségügyi bejegyzések
 Prehľad|Overview|Áttekintés
-Dashboard|Overview|Áttekintés
+Dashboard|Overview|Áttekintés|Prehľad
 Spoločný prehľad|Combined overview|Közös áttekintés
 Môj pracovný prehľad|My work overview|Munkám áttekintése
 MIELL / PRACOVNÝ PREHĽAD|MIELL / WORK OVERVIEW|MIELL / MUNKA ÁTTEKINTÉSE
@@ -109,8 +109,8 @@ Active|Active|Aktív
 Neaktívny|Inactive|Inaktív
 Archivované|Archived|Archivált
 Archived|Archived|Archivált
-Archive|Archive|Archiválás
-Restore|Restore|Visszaállítás
+Archive|Archive|Archiválás|Archivovať
+Restore|Restore|Visszaállítás|Obnoviť
 Delete|Delete|Törlés
 Edit|Edit|Szerkesztés
 Zapnutý|Enabled|Bekapcsolva
@@ -342,7 +342,7 @@ Zákazka / Job detail|Job detail|Megbízás részletei
 Nová zákazka|New job|Új megbízás
 Upraviť zákazku|Edit job|Megbízás szerkesztése
 Edit job|Edit job|Megbízás szerkesztése
-Order|Order|Megrendelés
+Order|Order|Megrendelés|Objednávka
 Číslo zákazky|Order number|Megrendelésszám
 Popis|Description|Leírás
 Description|Description|Leírás
@@ -369,7 +369,7 @@ Neaktívny manažér — vyber iného|Inactive manager — select another|Inakt�
 Norma|Target|Norma
 Norm|Target|Norma
 Norma (s/ks)|Target (s/part)|Norma (mp/db)
-Norm s/item|Target s/part|Norma mp/db
+Norm s/item|Target s/part|Norma mp/db|Norma s/ks
 Norma ks/h|Target parts/h|Norma db/óra
 Čas zadáva OP / Operator time|Operator enters time|Az operátor adja meg az időt
 Čas zadáva OP|Operator enters time|Az operátor adja meg az időt
@@ -439,12 +439,12 @@ Chyby / ks|Defects / parts|Hibák / db
 Chyba|Defect|Hiba
 Počet|Quantity|Mennyiség
 Zákazka nemá definované druhy chýb.|No defect types are defined for this job.|Ehhez a megbízáshoz nincs hibatípus megadva.
-Reworked OK|Reworked OK|Javított OK
-Reworked NOK|Reworked NOK|Javított NOK
-Target/h|Target/h|Norma/óra
-Actual/h|Actual/h|Tényleges/óra
-Deviation|Deviation|Eltérés
-Operator|Operator|Operátor
+Reworked OK|Reworked OK|Javított OK|Opravené OK
+Reworked NOK|Reworked NOK|Javított NOK|Opravené NOK
+Target/h|Target/h|Norma/óra|Norma/h
+Actual/h|Actual/h|Tényleges/óra|Skutočný výkon/h
+Deviation|Deviation|Eltérés|Odchýlka
+Operator|Operator|Operátor|Operátor
 Tabuľka záznamov – posúvaj šípkami alebo posuvnou lištou|Records table – scroll with arrows or the scrollbar|Bejegyzések táblázata – görgetés nyilakkal vagy görgetősávval
 Pre zvolený filter nie sú záznamy.|No records match the selected filter.|Nincs a kiválasztott szűrőnek megfelelő bejegyzés.
 Analytický report|Analytical report|Elemző jelentés
@@ -465,7 +465,7 @@ Pareto za posledných 30 dní|Pareto for the last 30 days|Pareto az utolsó 30 n
 Podiel OK / NOK – TOTAL|OK / NOK share – TOTAL|OK / NOK arány – ÖSSZESEN
 Podiel OK / NOK – posledných 30 dní|OK / NOK share – last 30 days|OK / NOK arány – utolsó 30 nap
 Kumulovaný Checked – po mesiacoch|Cumulative Checked – by month|Összesített ellenőrzött darabszám – havonta
-Daily XLSM date|Daily XLSM date|Napi XLSM dátuma
+Daily XLSM date|Daily XLSM date|Napi XLSM dátuma|Dátum denného XLSM
 Dátum XLSM|XLSM date|XLSM dátuma
 Dokumenty zákazky|Job documents|Megbízás dokumentumai
 Pracovná inštrukcia|Work instruction|Munkautasítás
@@ -588,7 +588,7 @@ Denný report za predchádzajúci deň. Čas je podľa Europe/Bratislava.|Daily 
 Povoliť automatické odosielanie|Enable automatic sending|Automatikus küldés engedélyezése
 Ak za predchádzajúci deň nie sú záznamy, e-mail sa neodošle.|No email is sent if there are no records for yesterday.|Ha tegnapra nincs bejegyzés, nem küld e-mailt.
 Odošle report za predchádzajúci deň.|Sends a report for yesterday.|Az előző napi jelentést küldi el.
-Off|Off|Kikapcsolva
+Off|Off|Kikapcsolva|Vypnuté
 1 príjemca|1 recipient|1 címzett
 {0} príjemcov|{0} recipients|{0} címzett
 Posledné odoslanie: úspešné{0}|Last send: successful{0}|Utolsó küldés: sikeres{0}
@@ -660,9 +660,9 @@ Súbor je poškodený, chránený heslom alebo má viac než 50 strán|File is d
 Dokument nebol nahraný|Document not uploaded|A dokumentum nincs feltöltve
 Dokument sa zmenil. Zavri náhľad a otvor ho znova.|Document changed. Close and reopen the preview.|A dokumentum módosult. Zárd be és nyisd meg újra az előnézetet.
 Strana neexistuje|Page does not exist|Az oldal nem létezik
-approved|Approved|Jóváhagyva
-pending|Pending|Függőben
-rejected|Rejected|Elutasítva
+approved|Approved|Jóváhagyva|Schválené
+pending|Pending|Függőben|Čaká
+rejected|Rejected|Elutasítva|Zamietnuté
 Postupne nasnímaj kódy jednej etikety: P – diel, S – dodací list, Q – Checked.|Scan the codes on one label: P – part, S – delivery note, Q – Checked.|Olvasd be egy címke kódjait: P – alkatrész, S – szállítólevél, Q – ellenőrzött darabszám.
 Posun tabuľky|Table scroll|Táblázat görgetése
 Posunúť tabuľku doprava|Scroll table right|Táblázat görgetése jobbra
@@ -773,3 +773,15 @@ Každý diel musí mať číslo dielu.|Every part must have a part number.|Minde
 Norma ks/h musí byť väčšia ako 0.|The parts/hour target must be greater than 0.|A db/óra normának nagyobbnak kell lennie 0-nál.
 Číslo objednávky už existuje.|Order number already exists.|A megrendelésszám már létezik.
 Report sa nepodarilo stiahnuť (HTTP {0}).|Unable to download report (HTTP {0}).|A jelentés nem tölthető le (HTTP {0}).
+Frekvencia|Frequency|Gyakoriság
+Hodiny|Hours|Órák
+Denne|Daily|Naponta
+Týždenne|Weekly|Hetente
+Mesačne|Monthly|Havonta
+None|None|Nincs|Žiadne
+Shift|Shift|Műszak|Zmena
+Report|Report|Jelentés
+R. – Ranná|R. – Morning|R. – Délelőtt
+P. – Poobedná|P. – Afternoon|P. – Délután
+N. – Nočná|N. – Night|N. – Éjszaka
+V roletových filtroch môžeš označiť viac zákaziek, dielov, zmien aj používateľov. Červený riadok = výkon mimo ±10 % hodinovej normy.|Select multiple jobs, parts, shifts and users in the filters. A red row means performance is outside ±10% of the hourly target.|A szűrőkben több megbízást, alkatrészt, műszakot és felhasználót választhatsz. A piros sor az óránkénti normától ±10%-nál nagyobb eltérést jelent.
